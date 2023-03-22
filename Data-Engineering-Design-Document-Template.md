@@ -4,7 +4,6 @@
     - [Data Source Name](#data-source-name)
       - [Data Structure Description](#data-structure-description)
       - [Data Source Selection Reason](#data-source-selection-reason)
-      - [Data Structure Description](#data-structure-description)
       - [Data Model](#data-model)
       - [Data Source Security and Compliance](#data-source-security-and-compliance)
       - [Data Quality Challenges](#data-quality-Challenges)
