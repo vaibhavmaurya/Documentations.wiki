@@ -7,6 +7,19 @@
       - [Data Structure Description](#data-structure-description)
       - [Data Model](#data-model)
       - [Data Source Security and Compliance](#data-source-security-and-compliance)
+      - [Data Quality Challenges](#data-quality-Challenges)
+        - [Non Functional Quality Issues](#non-functional-quality-issues)
+        - [Functional Quality Issues](#functional-quality-issues)
+- [Target Data Models](#target-data-models)
+- [Data Extraction Load and Transformation](#data-extraction-load-and-transformation)
+    - [Data ELT Flow Diagram](#data-elt-flow-diagram)
+    - [Data ELT Jobs](#data-elt-jobs)
+        - [ELT Job Description](#elt-job-description)
+          - [ELT Job Objective](#elt-job-objective)
+          - [ELT Job Conceptual Design](#elt-job-conceptual-design)
+          - [ELT Job Technical Design](#elt-job-technical-design)
+          - [In and Out Data Set Quality Indicators](#in-and-out-data-set-quality-indicators)
+          - [Fault Tolerance and Recovery](#fault-tolerance-and-recovery)
 
 ## Data Sources
 ---
@@ -22,6 +35,7 @@
 |Data Owner| | |
 
 #### Data Source Selection Reason
+
 TODO
 
 
@@ -33,6 +47,7 @@ TODO
 |Data Model Type|Relational/Entity Relationship/Semi Structured/Object Based/Network/Hierarchical||
 
 #### Data Model
+
 TODO
 
 #### Data Source Security and Compliance
@@ -54,7 +69,37 @@ TODO
 |GDPR PSI|Yes/No||
 
 - Data retention and destruction policy
+
 TODO
 
 - Third party data usage restriction
+
 TODO
+
+#### Data Quality Challenges
+
+- Non Functional Quality Issues
+
+TODO
+
+- Functional Quality Issues
+
+TODO
+
+## Target Data Models
+---
+
+TODO
+
+
+## Data Extraction Load and Transformation
+---
+
+TODO
+
+
+### Data ELT Jobs
+
+TODO
+
+#### ELT Job Description
