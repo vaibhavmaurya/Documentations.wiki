@@ -19,6 +19,7 @@
         - [Data Storage](#data-storage)
         - [Data Retention & Archiving Policies](#data-retention--archiving-policies)
         - [Data Security & Compliance](#data-security--compliance)
+        - [Data Lifecycle](#data-lifecycle)
 - [Data Extraction Load and Transformation](#data-extraction-load-and-transformation)
     - [Data ELT Overview Flow Diagram](#data-elt-overview-flow-diagram)
     - [Data ELT Stages](#data-elt-stages)
