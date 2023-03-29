@@ -27,6 +27,7 @@
         - [Data Model Usage Frequency](#data-model-usage-frequency)
         - [Analytics Turnaround Time](#analytics-turnaround-time)
         - [Operational Efficiency](#operational-efficiency)
+- [Dependency Management Roadmap](#dependency-management-roadmap)
 - [Data Extraction Load and Transformation](#data-extraction-load-and-transformation)
     - [Data ELT Overview Flow Diagram](#data-elt-overview-flow-diagram)
     - [Data ELT Stages](#data-elt-stages)
