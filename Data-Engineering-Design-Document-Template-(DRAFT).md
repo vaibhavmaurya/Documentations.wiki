@@ -19,7 +19,7 @@
         - [Data Storage](#data-storage)
         - [Data Privacy Security & Compliance](#data-privacy-security--compliance)
             - [Data Access Control](#data-access-control)
-                - [Data Owners](#Data Owners)
+                - [Data Owners](#data-owners)
                 - [Data Access Groups and Roles](#data-access-groups-and-roles)
                     - [Groups](#groups)
                     - [Roles](#roles)
