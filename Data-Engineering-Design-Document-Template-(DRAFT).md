@@ -71,7 +71,7 @@
         - [Audit Logs](#audit-logs)
         - [Data Availability](#data-availability)
     - [Data Pipeline Monitoring](#data-pipeline-monitoring)
-        - [Data Pipeline Stages Validation Monitoring and Reporting]
+        - [Data Pipeline Stages Validation Monitoring and Reporting](#data-pipeline-stages-validation-monitoring-and-reporting)
     - [Infrastructure Monitoring](#infrastructure-monitoring)
     - [Data Model Usage Monitoring and Reporting](#Ddata-model-usage-monitoring-and-reporting)
     - [Data Engineering Troubleshooting](#data-engineering-troubleshooting)
