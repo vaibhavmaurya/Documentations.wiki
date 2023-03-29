@@ -61,6 +61,7 @@
         - [Audit Logs](#audit-logs)
     - [Data Pipeline Monitoring](#data-pipeline-monitoring)
     - [Infrastructure Monitoring](#infrastructure-monitoring)
+    - [Data Model Usage Monitoring and Reporting](#Ddata-model-usage-monitoring-and-reporting)
 - [Supporting Documents](#supporting-documents)
 - [Appendices](#appendices)
 - [Glossary](#glossary)
