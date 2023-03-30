@@ -11,7 +11,7 @@
   - [5.1. GDPR](#51-gdpr)
   - [5.2. HIPAA](#52-hipaa)
   - [5.3. Other Regulations](#53-other-regulations)
-- [6. Conclusion](#6-conclusion)
+- [6. Data Assets Standards](#6-data-assets-standards)
 
 # 1. Introduction
 
@@ -59,6 +59,4 @@ The General Data Protection Regulation (GDPR) is a comprehensive data privacy re
 
 The Health Insurance Portability and Accountability Act (HIPAA) is a US regulation that sets forth privacy and security requirements for the handling of protected health information (PHI). Organizations dealing with PHI must implement administrative, physical, and technical safeguards to ensure data privacy and security.
 
-## 5.3. Other Regulations
 
-There are numerous other data protection regulations that organizations may need to comply with,
