@@ -43,6 +43,7 @@
           - [ELT Job Objective](#elt-job-objective)
           - [ELT Job Conceptual Design](#elt-job-conceptual-design)
           - [ELT Job Technical Design](#elt-job-technical-design)
+              - [Job Infrastructure](#job-infrastructure)
           - [Data Validation](#data-validation)
              - [In and Out Data Set Quality Indicators](#in-and-out-data-set-quality-indicators)
              - [Data Validation Rules](#data-validation-rules)
