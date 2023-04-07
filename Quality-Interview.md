@@ -42,13 +42,9 @@ Sample Data:
 
 Detailed Steps:
 
-1. Data Completeness:
-   a. Check if all required tables (`customers`, `products`, `orders`, and `order_items`) and columns are present in the data warehouse schema.
-   b. Write SQL queries to count the number of rows in each table:
+**Data Completeness:**
+   a. Check if all required tables (`customers`, `products`, `orders`, and `order_items`) and columns are present in the data warehouse schema (Using SQL and python).
+   b. Write SQL queries and python code to count the number of rows in each table:
 
-```sql
-SELECT COUNT(*) FROM customers;
-SELECT COUNT(*) FROM products;
-SELECT COUNT(*) FROM orders;
-SELECT COUNT(*) FROM order_items;
+
 
