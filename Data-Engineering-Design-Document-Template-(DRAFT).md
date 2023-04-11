@@ -17,7 +17,7 @@
         - [Physical Data Model](#physical-data-model)
     - [Data Management](#data-management)
         - [Data Storage](#data-storage)
-        - [Data Privacy Security & Compliance](#data-privacy-security--compliance)
+        - [Data Privacy Security & Compliance](#data-privacy-security-compliance)
             - [Data Access Control](#data-access-control)
                 - [Data Owners](#data-owners)
                 - [Data Access Groups and Roles](#data-access-groups-and-roles)
