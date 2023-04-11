@@ -57,9 +57,9 @@ Don't worry about the accurate answers, just come up with the data models which 
 8. What is the sales performance of different products in terms of quantity sold, revenue generated, or average order value?
 9. How do sales and revenue metrics change across different days of the week or hours of the day?
 10. What is the relationship between customer lifetime value and the frequency of their purchases, recent purchases? Here what it means, is it possible to have a data model, which can give the following info.
-          - How frequent a customer is buying products in a given interval.
-          - What are the most recent products/product category customer bought in a recent week?
-          - How long a customer remains dormant after last purchase? What was the frequency of purchases by customer before being unregistered? (Optional) 
+*           How frequent a customer is buying products in a given interval.
+*           What are the most recent products/product category customer bought in a recent week?
+*           How long a customer remains dormant after last purchase? What was the frequency of purchases by customer before being unregistered? (Optional) 
 
 These questions can be answered using SQL queries and data analysis techniques applied to the `customers`, `products`, `orders`, and `order_items` tables in the e-commerce data warehouse. The insights gained from answering these questions can help inform marketing strategies, product development decisions, and overall business growth initiatives.
 
