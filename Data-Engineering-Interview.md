@@ -72,7 +72,7 @@ _**Note:-**_
 
 **_Any kind of approach is enough if has following traits_**
 * Reusable solution
-* All questions can be answered
+* Most of the questions can be answered
 * Easily deployable
 
 
