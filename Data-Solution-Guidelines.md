@@ -1,22 +1,16 @@
 # Data Architecture Guidelines and Best Practices
 
-## A. Data Guideline
-   - [1. Data Source Guidelines](#1-data-source-guidelines)
-   - [2. Target Data Model Guidelines](#2-target-data-model-guidelines)
-   - [3. Data as an Asset Guidelines](#3-data-as-an-asset-guidelines)
-   - [4. Data as a Service Guidelines](#4-data-as-a-service-guidelines)
-   - [5. Data as a Service SLAs guidelines](#5-data-as-a-service-slas-guidelines)
-   - [6. Data Governance Guidelines](#6-data-governance-guidelines)
-   - [7. Data Security Guidelines](#7-data-security-guidelines)
-
-## B. Data Pipeline ETL/ELT Guideline
-   - [B. Data Pipeline ETL/ELT Guideline](#b-data-pipeline-etlelt-guideline)
-
-## C. Data Platform Guidelines
-   - [C. Data Platform Guidelines](#c-data-platform-guidelines)
-
-## D. Data Platform Technical Guidelines
-   - [D. Data Platform Technical Guidelines](#d-data-platform-technical-guidelines)
+- [A. Data Guideline](#a-data-guideline)
+    - [1. Data Source Guidelines](#1-data-source-guidelines)
+    - [2. Target Data Model Guidelines](#2-target-data-model-guidelines)
+    - [3. Data as an Asset Guidelines](#3-data-as-an-asset-guidelines)
+    - [4. Data as a Service Guidelines](#4-data-as-a-service-guidelines)
+    - [5. Data as a Service SLAs guidelines](#5-data-as-a-service-slas-guidelines)
+    - [6. Data Governance Guidelines](#6-data-governance-guidelines)
+    - [7. Data Security Guidelines](#7-data-security-guidelines)
+- [B. Data Pipeline ETL/ELT Guideline](#b-data-pipeline-etlelt-guideline)
+- [C. Data Platform Guidelines](#c-data-platform-guidelines)
+- [D. Data Platform Technical Guidelines](#d-data-platform-technical-guidelines)
 
 
 
