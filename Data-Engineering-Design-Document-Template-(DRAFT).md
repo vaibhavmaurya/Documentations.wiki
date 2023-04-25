@@ -1,14 +1,18 @@
 # Table of Contents
 
+- [Introduction](#introduction)
+    - [Objective](#objective)
+    - [Scope](#scope)
+    - [Target Audience](#target-audience)
 - [Data Sources](#data-sources)
     - [Data Source Name](#data-source-name)
-      - [Data Structure Description](#data-structure-description)
+      - [Data Source Overview](#data-source-overview)
       - [Data Source Selection Reason](#data-source-selection-reason)
-      - [Data Volume](#data-volume)
+      - [Data Format](#data-format)
       - [Data Model](#data-model)
       - [Data Source Security and Compliance](#data-source-security-and-compliance)
-      - [Data Quality Challenges](#data-quality-Challenges)
-        - [Non Functional Quality Issues](#non-functional-quality-issues)
+      - [Data Quality Challenges](#data-quality-challenges)
+        - [Non-Functional Quality Issues](#non-functional-quality-issues)
         - [Functional Quality Issues](#functional-quality-issues)
 - [Target Data Management and Success Criteria](#target-data-management-and-success-criteria)
     - [Target Data Models](#target-data-models)
@@ -17,73 +21,33 @@
         - [Physical Data Model](#physical-data-model)
     - [Data Management](#data-management)
         - [Data Storage](#data-storage)
-        - [Data Privacy Security & Compliance](#data-privacy-security-compliance)
-            - [Data Access Control](#data-access-control)
-                - [Data Owners](#data-owners)
-                - [Data Access Groups and Roles](#data-access-groups-and-roles)
-                    - [Groups](#groups)
-                    - [Roles](#roles)
-                - [Data Access Request Workflow](#data-access-request-workflow)
-            - [Data Usage Restrictions](#data-usage-restrictions)
+        - [Data Privacy, Security & Compliance](#data-privacy-security-compliance)
         - [Data Lifecycle Policies](#data-lifecycle-policies)
-            - [Data Retention](#data-retention)
-            - [Data Archiving](#data-archiving)
-            - [Data Retiring](#data-retiring)
     - [Data Model Success Metrics Comparative Estimates](#data-model-success-metrics-comparative-estimates)
-        - [Data Model Users](#data-model-users)
-        - [Data Model Usage Frequency](#data-model-usage-frequency)
-        - [Analytics Turnaround Time](#analytics-turnaround-time)
-        - [Operational Efficiency](#operational-efficiency)
     - [Data Integration and Interoperability](#data-integration-and-interoperability)
     - [Service/Product Level Agreement](#service/product-level-agreement)
-        - [Availability](#availability)
-        - [Durability](#durability)
-        - [Security and Compliance](#security-and-compliance)
-        - [Usage Plan Policy and Quota](#usage-plan-policy-and-quota)
 - [Dependency Management Roadmap](#dependency-management-roadmap)
-- [Data Extraction Load and Transformation](#data-extraction-load-and-transformation)
+- [Data Extraction, Load, and Transformation (ELT)](#data-extraction-load-and-transformation)
     - [Data ELT Overview Flow Diagram](#data-elt-overview-flow-diagram)
     - [Data ELT Stages](#data-elt-stages)
         - [ELT Job Description](#elt-job-description)
           - [ELT Job Objective](#elt-job-objective)
           - [ELT Job Conceptual Design](#elt-job-conceptual-design)
           - [ELT Job Technical Design](#elt-job-technical-design)
-              - [Job Infrastructure](#job-infrastructure)
           - [Data Validation](#data-validation)
-             - [In and Out Data Set Quality Indicators](#in-and-out-data-set-quality-indicators)
-             - [Data Validation Rules](#data-validation-rules)
           - [Fault Tolerance and Recovery](#fault-tolerance-and-recovery)
           - [Testing](#testing)
-             - [Unit Testing](#unit-testing)
-                - [Test Scenarios](#test-scenarios)
-                    - [Test Scenario Name](test-scenario-name)
-                        - [Test Data](#test-data)
-                        - [Success Criteria](#success-criteria)
-                - [Test Execution and Reporting](#test-execution-and-reporting)
 - [Data Pipeline Integration Testing](#data-pipeline-integration-testing)
     - [Data Integrity and Consistency Testing](#data-integrity-and-consistency-testing)
-        - [Test Scenarios](#test-scenarios)
-            - [Test Scenario Name](test-scenario-name)
-                - [Test Data](#test-data)
-                - [Success Criteria](#success-criteria)
-        - [Test Execution and Reporting](#test-execution-and-reporting)
     - [Performance Testing](#performance-testing)
-        - [Stress Testing](#stress-testing)
-        - [Latency Testing](#latency-testing)
-- [Data Pipeline Cost Analysis](#data-pipeline-cost-analysis)  
+- [Data Pipeline Cost Analysis](#data-pipeline-cost-analysis)
 - [Data Engineering Monitoring and Reporting](#data-engineering-monitoring-and-reporting)
     - [Data Quality Monitoring and Reporting](#data-quality-monitoring-and-reporting)
-        - [Data Consistency and Integrity](#data-consistency-and-integrity)
     - [Data Accessibility Monitoring and Reporting](#data-accessibility-monitoring-and-reporting)
-        - [Audit Logs](#audit-logs)
-        - [Data Availability](#data-availability)
     - [Data Pipeline Monitoring](#data-pipeline-monitoring)
-        - [Data Pipeline Stages Validation Monitoring and Reporting](#data-pipeline-stages-validation-monitoring-and-reporting)
     - [Infrastructure Monitoring](#infrastructure-monitoring)
-    - [Data Model Usage Monitoring and Reporting](#Ddata-model-usage-monitoring-and-reporting)
+    - [Data Model Usage Monitoring and Reporting](#data-model-usage-monitoring-and-reporting)
     - [Data Engineering Troubleshooting](#data-engineering-troubleshooting)
-        - [Troubleshooting Documentation](#troubleshooting-documentation)
-        - [FAQs](#faqs)
 - [Responsibility Matrix](#responsibility-matrix)
     - [Application Owners](#application-owners)
     - [Monitoring and Reporting](#monitoring-and-reporting)
@@ -91,32 +55,40 @@
     - [Change Request](#change-request)
 - [Supporting Documents](#supporting-documents)
 - [Appendices](#appendices)
+- [Appendices](#appendices)
 - [Glossary](#glossary)
+
+## Introduction
+---
+### Objective
+
+TODO
+
+### Scope
+
+TODO
+
+### Target Audience
+
+TODO
 
 ## Data Sources
 ---
 ### Data Source Name
 
-| Data Source Characteristics | Value | Description |
-| ------ | ------ | ----- |
-| Data Access Type | Public/Proprietary/Business Use/Confidential/Sensitive | |
-| Data Source Type | Remote Files System/Relational Database/Data Warehouse/Object Store | |
-| Data Structure Type | Structured/Semi-Structured/Unstructured | |
-| Data Flow Type | Streaming/Scheduled/Event/Adhoc | |
-| Data Acquisition Method | Service Now Request/Remote File System Access/Data Share | |
-|Data Owner| | |
+TODO
+
+#### Data Source Overview
+
+TODO
 
 #### Data Source Selection Reason
 
 TODO
 
+#### Data Format
 
-#### Data Structure Description
-
-| Data Structure Characteristics | Value | Description |
-|---|---|---|
-|Data Structure Type| File/Object/Table or View ||
-|Data Model Type|Relational/Entity Relationship/Semi Structured/Object Based/Network/Hierarchical||
+TODO
 
 #### Data Model
 
@@ -124,54 +96,176 @@ TODO
 
 #### Data Source Security and Compliance
 
-- Data Protection
-
-|Security and Compliance Type|Yes/No|Remark|
-|---|---|---|
-|Access Control|Yes/No|<Explain the roles, policies and ow to raise ticket to get access>|
-|Encrypted|Yes/No|<Explain how to access the decryption key>|
-|Firewall|Yes/No|<Explain the proxy settings needed to access the data>|
-
-- Data Compliance with regulations
-
-|Security and Compliance Type|Yes/No|Remark|
-|---|---|---|
-|Health Insurance Portability and Accountability Act(HIPAA)|Yes/No||
-|GDPR PII|Yes/No||
-|GDPR PSI|Yes/No||
-
-- Data retention and destruction policy
-
-TODO
-
-- Third party data usage restriction
-
 TODO
 
 #### Data Quality Challenges
 
-- Non Functional Quality Issues
+TODO
+
+### Non-Functional Quality Issues
 
 TODO
 
-- Functional Quality Issues
+### Functional Quality Issues
 
 TODO
 
-## Target Data Models
+## Target Data Management and Success Criteria
+---
+
+### Target Data Models
+
+#### Conceptual Data Model
+
+TODO
+
+#### Logical Data Model
+
+TODO
+
+#### Physical Data Model
+
+TODO
+
+### Data Management
+
+#### Data Storage
+
+TODO
+
+#### Data Privacy, Security & Compliance
+
+TODO
+
+#### Data Lifecycle Policies
+
+TODO
+
+### Data Model Success Metrics Comparative Estimates
+
+TODO
+
+### Data Integration and Interoperability
+
+TODO
+
+### Service/Product Level Agreement
+
+TODO
+
+## Dependency Management Roadmap
 ---
 
 TODO
 
-
-## Data Extraction Load and Transformation
+## Data Extraction, Load, and Transformation (ELT)
 ---
 
-TODO
-
-
-### Data ELT Jobs
+### Data ELT Overview Flow Diagram
 
 TODO
+
+### Data ELT Stages
 
 #### ELT Job Description
+
+##### ELT Job Objective
+
+TODO
+
+##### ELT Job Conceptual Design
+
+TODO
+
+##### ELT Job Technical Design
+
+TODO
+
+##### Data Validation
+
+TODO
+
+##### Fault Tolerance and Recovery
+
+TODO
+
+##### Testing
+
+TODO
+
+## Data Pipeline Integration Testing
+---
+
+### Data Integrity and Consistency Testing
+
+TODO
+
+### Performance Testing
+
+TODO
+
+## Data Pipeline Cost Analysis
+---
+
+TODO
+
+## Data Engineering Monitoring and Reporting
+---
+
+### Data Quality Monitoring and Reporting
+
+TODO
+
+### Data Accessibility Monitoring and Reporting
+
+TODO
+
+### Data Pipeline Monitoring
+
+TODO
+
+### Infrastructure Monitoring
+
+TODO
+
+### Data Model Usage Monitoring and Reporting
+
+TODO
+
+### Data Engineering Troubleshooting
+
+TODO
+
+## Responsibility Matrix
+---
+
+### Application Owners
+
+TODO
+
+### Monitoring and Reporting
+
+TODO
+
+### Bug Fixing
+
+TODO
+
+### Change Request
+
+TODO
+
+## Supporting Documents
+---
+
+TODO
+
+## Appendices
+---
+
+TODO
+
+## Glossary
+---
+
+TODO
