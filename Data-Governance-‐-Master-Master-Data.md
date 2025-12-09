@@ -56,7 +56,7 @@ This framework treats governable objects as **Products**—consumable objects th
 * **Extensibility:** This structure allows future expansion where Product Types could include "Algorithms," "Reports," or "Physical IoT Devices."
 
 #### Entity: Product (Master Data)
-* **Description:** This is the consumable object itself.
+* **Description:** This is the consumable object itself. This also refers to the lowest level (in the product category hierarchy) of the product category.
 * **Note:** This entity is **not** Master Master Data; it is the **Master Data** instantiated based on the definitions above.
 
 ---
