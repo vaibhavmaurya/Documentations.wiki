@@ -1,4 +1,4 @@
-````markdown
+
 # Pipeline Lineage UI/UX Specification
 
 ## 1. Purpose
@@ -490,4 +490,4 @@ The backend must support server-side filtering and progressive lineage loading.
 | LIN-13 | Shared links reapply the receiving user's access permissions |
 | LIN-14 | Airflow, dbt, and Databricks runs can be correlated using common identifiers |
 | LIN-15 | Detailed technical lineage can be collapsed into a logical pipeline view |
-````
+
