@@ -1,4 +1,3 @@
-````markdown
 # Pipeline Monitoring and Lineage Platform
 
 ## UX/UI Functional Specification
@@ -2671,4 +2670,3 @@ The following must always include an explicit environment:
 - Export
 
 This prevents development, test, UAT, staging, and production assets from being unintentionally mixed in monitoring, troubleshooting, reporting, or lineage analysis.
-````
