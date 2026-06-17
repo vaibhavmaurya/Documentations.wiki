@@ -1,3 +1,7 @@
+<html>
+<body>
+<!--StartFragment--><html><head></head><body><pre><code class="language-markdown"># Pipeline Lineage UI Specification
+
 ## 1. Purpose
 
 Provide an environment-aware lineage interface for pipelines implemented using:
@@ -71,3 +75,7 @@ Shared assets | Shared assets display a Shared indicator and access scope
 Restricted assets | Display Restricted asset only when policy permits awareness of its existence
 Direct URL access | Backend validates tenant and environment permissions for every request
 Role-based actions | Export, comparison and investigation actions depend on user permissions
+
+<pre><code></code></pre></body></html><!--EndFragment-->
+</body>
+</html>
