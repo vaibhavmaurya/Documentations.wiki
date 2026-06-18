@@ -1,6 +1,6 @@
 # End-to-End Pipeline Lineage Monitoring — UX Specification
 
-**Document Version:** 2.1
+**Document Version:** 2.2
 **Status:** Draft for Review
 **Platform:** IDAF Data Observability — Powered by Acceldata ADOC
 **Stack:** Apache Airflow · dbt Cloud · Databricks Workflows · AWS · Delta Lake
@@ -13,29 +13,28 @@
 2. [Scope](#2-scope)
 3. [Supported Platforms and Entities](#3-supported-platforms-and-entities)
 4. [Lineage Conceptual Model](#4-lineage-conceptual-model)
-5. [User Personas — Summary](#5-user-personas--summary)
-6. [Jobs-to-Be-Done](#6-jobs-to-be-done)
+5. [Static (Logical) vs Dynamic (Runtime) Views](#5-static-logical-vs-dynamic-runtime-views)
+6. [Entry Points — Dashboard and Alert](#6-entry-points--dashboard-and-alert)
 7. [User Journey Maps](#7-user-journey-maps)
-8. [Navigation and Entry Points](#8-navigation-and-entry-points)
-9. [Interaction: Pipeline Health Overview](#9-interaction-pipeline-health-overview)
-10. [Interaction: Lineage Explorer](#10-interaction-lineage-explorer)
-11. [Lineage Perspectives](#11-lineage-perspectives)
-12. [Interaction: Run-Level Lineage and Execution Timeline](#12-interaction-run-level-lineage-and-execution-timeline)
-13. [Interaction: Impact Analysis](#13-interaction-impact-analysis)
-14. [Interaction: Root-Cause Investigation](#14-interaction-root-cause-investigation)
-15. [Interaction: Column-Level Lineage](#15-interaction-column-level-lineage)
-16. [Node Specification](#16-node-specification)
-17. [Edge Specification](#17-edge-specification)
-18. [Data Quality Integration](#18-data-quality-integration)
-19. [Node and Edge Interaction Behaviours](#19-node-and-edge-interaction-behaviours)
-20. [Large Graph Handling](#20-large-graph-handling)
-21. [Search and Navigation](#21-search-and-navigation)
-22. [Empty and Error States](#22-empty-and-error-states)
-23. [Organizational Metadata and Filtering](#23-organizational-metadata-and-filtering)
-24. [Tenancy and Access Control](#24-tenancy-and-access-control)
-25. [Logs, Events, and Metrics Panel](#25-logs-events-and-metrics-panel)
-26. [Non-Functional Requirements](#26-non-functional-requirements)
-27. [Acceptance Criteria](#27-acceptance-criteria)
+8. [Interaction: Pipeline Health Dashboard](#8-interaction-pipeline-health-dashboard)
+9. [Interaction: Lineage Explorer](#9-interaction-lineage-explorer)
+10. [Lineage Perspectives](#10-lineage-perspectives)
+11. [Interaction: Run-Level Lineage and Execution Timeline (Dynamic View)](#11-interaction-run-level-lineage-and-execution-timeline-dynamic-view)
+12. [Interaction: Impact Analysis](#12-interaction-impact-analysis)
+13. [Interaction: Root-Cause Investigation](#13-interaction-root-cause-investigation)
+14. [Interaction: Column-Level Lineage](#14-interaction-column-level-lineage)
+15. [Node Specification](#15-node-specification)
+16. [Edge Specification](#16-edge-specification)
+17. [Data Quality Integration](#17-data-quality-integration)
+18. [Node and Edge Interaction Behaviours](#18-node-and-edge-interaction-behaviours)
+19. [Large Graph Handling](#19-large-graph-handling)
+20. [Search and Navigation](#20-search-and-navigation)
+21. [Empty and Error States](#21-empty-and-error-states)
+22. [Organizational Metadata and Filtering](#22-organizational-metadata-and-filtering)
+23. [Tenancy and Access Control](#23-tenancy-and-access-control)
+24. [Logs, Events, and Metrics Panel](#24-logs-events-and-metrics-panel)
+25. [Non-Functional Requirements](#25-non-functional-requirements)
+26. [Acceptance Criteria](#26-acceptance-criteria)
 
 ---
 
@@ -43,13 +42,13 @@
 
 | Principle | Statement |
 |---|---|
-| **Goal First** | Every interaction exists to serve a persona goal. Anything that does not advance a goal is noise. |
-| **Monitoring Before Exploration** | Lineage must first signal health or failure, then let the user explore why. |
+| **Two Views, One Graph** | Every lineage graph has two modes — Static (what is designed) and Dynamic (what actually ran). Users move between them without re-navigating. |
+| **Dashboard Before Canvas** | A user must be able to scope and select what they want to see before entering the lineage canvas. The dashboard is the gateway, not a separate product. |
+| **Alert is an Entry Point** | Lineage must be reachable directly from an alert with the failing run, node, and error already loaded. |
+| **Monitoring Before Exploration** | The system must first tell the user whether something is healthy or broken, then let them explore why. |
 | **Shortest Path to Insight** | An engineer investigating a failure must reach root cause within the fewest interactions possible. |
-| **Context Without Context Switching** | Status, ownership, quality, and SLA must be visible on the lineage canvas — no separate tool required. |
-| **Progressive Disclosure** | Surface summary information first; reveal technical detail on demand. |
-| **Alert-Driven Entry** | Lineage must be reachable directly from an alert, with the failing run pre-loaded. |
-| **Role-Sensitive Defaults** | Default view, lineage depth, and detail level must match the logged-in persona. |
+| **Context Without Switching** | Status, ownership, quality, and SLA must be visible on the lineage canvas without opening another tool. |
+| **Progressive Disclosure** | Show summary information first; reveal technical depth on demand. |
 | **Accessibility** | Status, severity, and relationship type must never be communicated by colour alone. |
 
 ---
@@ -58,17 +57,19 @@
 
 | In Scope | Out of Scope |
 |---|---|
-| E2E pipeline-to-pipeline and pipeline-to-data lineage | Pipeline scheduling and configuration |
-| Dataset-to-dataset lineage | Data quality rule authoring |
-| Run-level and execution timeline lineage | Infrastructure administration |
-| Impact analysis — downstream of a failure or change | Complete log management |
-| Root-cause investigation — upstream from a failure | Business rule management |
-| Column-level field-to-field lineage | Data classification authoring |
-| Data quality overlay on lineage nodes | Environment comparison (sandbox vs production) |
-| SLA and criticality tracking | |
+| Dashboard-level lineage selection by dataset or pipeline | Pipeline scheduling and configuration |
+| Alert-driven lineage entry with pre-loaded run context | Data quality rule authoring |
+| Static (logical) lineage — structural, design-time view | Infrastructure administration |
+| Dynamic (runtime) lineage — execution-scoped, status-overlaid view | Complete log management |
+| E2E pipeline-to-pipeline and pipeline-to-data lineage | Business rule management |
+| Dataset-to-dataset lineage | Data classification authoring |
+| Run-level lineage and execution timeline | Environment comparison (sandbox vs production) |
+| Impact analysis — downstream of a failure or change | |
+| Root-cause investigation — upstream from a failure | |
+| Column-level field-to-field lineage | |
+| Data quality overlay on lineage nodes | |
+| SLA and criticality tracking on all nodes | |
 | Cross-platform run correlation (Airflow ↔ dbt ↔ Databricks) | |
-| Alert-driven entry points | |
-| Persona-based default views | |
 | Tenant-isolated, RBAC-enforced lineage | |
 | Export and shareable deep links | |
 
@@ -78,7 +79,7 @@
 
 | Platform | Supported Entities | Integration Method |
 |---|---|---|
-| Apache Airflow | DAG, DAG run, Task, Task Instance | OpenLineage, ADOC SDK |
+| Apache Airflow | DAG, DAG Run, Task, Task Instance | OpenLineage, ADOC SDK |
 | dbt Cloud | Project, Job, Run, Model, Test, Source | dbt Cloud API connector |
 | Databricks | Workspace, Workflow, Job, Run, Task, Notebook | OpenLineage, Databricks API |
 | Delta Lake / AWS S3 | Catalog, Schema, Table, View, File, Partition | Unity Catalog, Scanner |
@@ -90,9 +91,9 @@
 
 ## 4. Lineage Conceptual Model
 
-### 4.1 Full Technical Lineage (Cross-Platform)
+### 4.1 Full Cross-Platform Lineage Graph
 
-The complete model connects all platforms into a single directed graph:
+The complete lineage model is a directed graph connecting all platforms. This is the single source of truth from which both Static and Dynamic views are derived.
 
 ```
 External Source / S3 / JDBC
@@ -103,7 +104,7 @@ External Source / S3 / JDBC
         ├── triggers ──────────────► dbt Cloud Job
         │                                  │ executes
         │                            dbt Models (chain)
-        │                                  │
+        │
         └── triggers ──────────────► Databricks Workflow
                                            │ contains
                                      Databricks Tasks
@@ -116,15 +117,15 @@ External Source / S3 / JDBC
           Downstream Consumer Pipelines / BI / ML
 ```
 
-### 4.2 Persona-Specific Lineage Views
+### 4.2 Persona-Specific Lineage Representations
 
-The same underlying graph is presented differently based on persona. These are not separate graphs — they are filtered views of the same model.
+The same graph is rendered with different levels of detail depending on the user's role and selection context. These are not separate graphs — they are filtered presentations of the same model.
 
 ---
 
-#### ETL Engineer View — Input → Process → Output
+**Pipeline-Centric (ETL / Operations) — Input → Process → Output**
 
-The ETL Engineer needs to see the **full execution chain**: what data entered a pipeline, exactly which jobs and tasks processed it (in sequence), and what datasets were produced. Every processing step is visible and inspectable.
+Used when a pipeline is the entry point. Every processing step in the chain is visible and inspectable.
 
 ```
 [Input Dataset A]  ──read──►  [Airflow DAG]
@@ -133,49 +134,37 @@ The ETL Engineer needs to see the **full execution chain**: what data entered a 
                                    │ triggers
                                [dbt Job]
                                    │ executes
-                               [Model: stg_orders]
-                               [Model: int_orders]
-                               [Model: fct_orders]
+                               [stg_orders → int_orders → fct_orders]
                                    │ triggers
                                [Databricks Workflow]
-                               [Task: Validate]
-                               [Task: Publish]
+                               [Task: Validate → Task: Publish]
                                    │ writes
                            [Output Dataset: gold.fct_orders]
 ```
 
-**Key behaviours for this view:**
-- All pipeline nodes are expanded to show individual tasks, models, and notebooks by default
-- Edges carry run-level status (succeeded, failed, skipped) when an execution is selected
-- Input and output datasets are always visible; intermediate datasets between models are shown on demand
-- Column-level lineage is accessible from any dataset node
-
 ---
 
-#### Data Steward View — Dataset to Dataset
+**Dataset-Centric (Governance / Stewardship) — Dataset to Dataset**
 
-The Data Steward needs to understand **which datasets are used to build other datasets**. The orchestration machinery (DAGs, tasks, workflows) is abstracted away. The graph shows datasets as primary nodes and the transformation relationship between them.
+Used when a dataset is the entry point. The orchestration machinery collapses into a labelled transformation edge. Only datasets and their relationships are primary nodes.
 
 ```
-[Source Dataset A]  ──transforms into──►  [Intermediate Dataset]
-[Source Dataset B]  ──transforms into──►       │
-                                         ──transforms into──►  [Target Dataset: gold.fct_orders]
+[Source Dataset A]
+[Source Dataset B]  ──transforms into──►  [Intermediate Dataset]
+                                                    │
+                                         ──transforms into──►  [gold.fct_orders]
                                                                         │
-                                                       ──consumed by──►  [Downstream Dataset: rpt_revenue]
-                                                       ──consumed by──►  [Downstream Dataset: ml_features]
+                                               ──consumed by──►  [rpt_revenue]
+                                               ──consumed by──►  [ml_features]
 ```
 
-**Key behaviours for this view:**
-- Pipeline and task nodes are collapsed into a single transformation edge with a label showing the pipeline name
-- Clicking a transformation edge reveals the pipeline name, owner, and last run status — without expanding into tasks
-- Dataset nodes carry freshness, quality score, owner, domain, and SLA indicators
-- Column-level lineage is the primary drill-down action for stewards
+> Clicking a transformation edge in the dataset-centric view reveals the pipeline name, owner, and last run status — without expanding into tasks.
 
 ---
 
-#### Data Owner / Business View — Logical Pipeline to Data Product
+**Business (Logical) — Data Product View**
 
-The Data Owner sees logical pipeline names and data product names only. No task-level detail is visible unless the owner explicitly expands a node.
+Used by data owners. Logical pipeline names and data product names only. No task-level detail unless explicitly expanded.
 
 ```
 [Source System A]
@@ -190,344 +179,593 @@ The Data Owner sees logical pipeline names and data product names only. No task-
 
 ---
 
-#### Data Operations View — Run-Scoped with Status Overlay
+## 5. Static (Logical) vs Dynamic (Runtime) Views
 
-The Ops engineer always works in the context of a **specific run**. The graph is the same as the ETL Engineer view but every node and edge is coloured by that run's execution status, and the execution timeline is the primary navigation mechanism.
+Every lineage graph in the system operates in one of two fundamental modes. These are toggled without re-navigating — the user switches between them on the same canvas.
 
----
+### 5.1 Static (Logical) View
 
-## 5. User Personas — Summary
+The Static view represents the **designed topology** of the pipeline — the structural blueprint as configured, independent of any specific execution.
 
-| Persona | Role | Primary Goal | Key Question | Default Perspective | Entry Point |
-|---|---|---|---|---|---|
-| **Data Operations Engineer** | On-call and operational pipeline support | Detect and resolve failures before downstream consumers are impacted | *"What broke, what is affected, and who do I tell?"* | Execution + Root-Cause | Alert deep link → failed run |
-| **ETL Pipeline Engineer** | Builds and maintains DAGs, dbt models, Databricks Workflows | Understand the full dependency chain before making a change | *"If I change this model, what else breaks?"* | Pipeline view — full execution detail | Search → pipeline or model name |
-| **Data Steward** | Owns data quality and governance for a domain | Know whether a critical dataset is trustworthy and trace its origins | *"Who writes to this table, when was it last updated, is the data reliable?"* | Dataset-centric — dataset-to-dataset | Data catalog → View Lineage |
-| **Data Owner / Product Owner** | Business sponsor of a data product | Know whether data products are delivered on time and are reliable | *"Is my data product healthy and what is the upstream risk?"* | Business / collapsed logical view | Data product page → Lineage tab |
-| **Platform Administrator** | Operates the IDAF Lakehouse platform | Maintain complete, accurate lineage coverage across all platforms | *"How complete is our lineage and where are the gaps?"* | Cross-platform admin view | Admin home → Coverage view |
-| **Support / Incident Responder** | Escalated incident response | Identify the owning team and downstream impact of a failure quickly | *"Who do I escalate to and what is broken?"* | Incident summary view | Alert link → Impact summary |
+| Characteristic | Detail |
+|---|---|
+| **What it shows** | Nodes, relationships, ownership, domain metadata, quality policies (not results), SLA definitions, and data dependencies as they are configured |
+| **What does not change** | The graph topology remains stable unless the pipeline structure itself changes |
+| **Primary use** | Understanding architecture, pre-change impact analysis, governance reviews, data stewardship audits, onboarding |
+| **Entry points** | Dataset selection from dashboard, pipeline selection from dashboard, global search |
+| **Quality signals shown** | Policy definitions and coverage (e.g. "3 policies attached") — not run-specific results |
+| **Status shown** | Configured SLA, criticality tier, ownership — not run status |
+| **Run context** | None — the graph reflects the current configured state |
 
-### Persona Pain Points and Success Conditions
-
-| Persona | Current Pain Point | Success Condition |
-|---|---|---|
-| Data Operations | Jumps between Airflow, dbt Cloud, Databricks, and CloudWatch to piece together one failure | Root cause identified within 5 minutes of alert, without leaving the platform |
-| ETL Engineer | dbt lineage is disconnected from Airflow and Databricks; no data asset health alongside pipeline graph | All downstream dependents with quality and SLA signals on one canvas before deployment |
-| Data Steward | Lineage shows technical pipeline names with no business context; quality results are separate | Any domain dataset shows producer/consumer lineage, quality score, freshness, and ownership in one view |
-| Data Owner | Cannot read technical lineage graphs; no business-language health summary | Collapsed logical lineage with a health score and SLA status, readable without engineering knowledge |
-| Platform Admin | No single view of lineage coverage; unresolved nodes are hard to find | Cross-platform coverage dashboard with gap indicators and integration health |
-| Support | Cannot navigate technical lineage without engineering knowledge | Owner team and downstream impact visible within 60 seconds of opening the alert link |
+The Static view is the **correct starting point** for any planning or governance activity. It answers: *"What is this pipeline supposed to do, and what does it connect to?"*
 
 ---
 
-## 6. Jobs-to-Be-Done
+### 5.2 Dynamic (Runtime) View
 
-| Persona | Job | Trigger | Success Condition | UI Failure Mode to Prevent |
-|---|---|---|---|---|
-| Data Operations | Identify root cause of a failure | Alert received | Root cause node and error identified without switching tools | Requiring 3 separate tools to correlate one cross-platform failure |
-| Data Operations | Assess blast radius | Failed run identified | All impacted downstream datasets listed with criticality tier | Showing only immediate neighbours |
-| ETL Engineer | Pre-change impact analysis | Before deploying a change | All downstream dependents visible with quality and SLA | Showing lineage without data asset health |
-| ETL Engineer | Validate a completed run | Build deployed or scheduled run completed | All tasks, models, and output datasets shown with status | Showing only pipeline-level status without asset-level detail |
-| Data Steward | Audit dataset producers and consumers | Governance review | Full producer/consumer chain with ownership and freshness | Showing pipelines without business ownership context |
-| Data Steward | Trace a PII field | Compliance audit | Column-level lineage from source to reporting table | Table-level lineage only |
-| Data Owner | Review data product health | Morning check or business review | SLA status, freshness, and health score in one view | A technical graph requiring engineering knowledge |
-| Platform Admin | Identify lineage coverage gaps | Weekly platform review | Unresolved nodes, coverage gaps, integration health | Hiding incomplete or unresolved nodes |
-| Support | Identify owner and escalation path | Business escalation | Owner team visible within 60 seconds | No ownership information on lineage nodes |
+The Dynamic view overlays **actual execution data** on the same graph. It shows what happened during a specific run (or the latest run).
+
+| Characteristic | Detail |
+|---|---|
+| **What it shows** | Run status on every node and edge, execution timeline (Gantt), records in/out, duration vs baseline, quality policy results, SLA attainment |
+| **What changes** | The status overlay and metrics change with every run selection |
+| **Primary use** | Incident response, root-cause analysis, SLA monitoring, run validation after deployment |
+| **Entry points** | Alert deep link (pre-loaded with the failing run), "Latest Run" from the health dashboard, specific run selection in the run selector |
+| **Quality signals shown** | Policy execution results scoped to the selected run (pass/fail counts, affected rows) |
+| **Status shown** | Succeeded / Failed / Running / Skipped / Cancelled per node and edge — overlaid on the Static topology |
+| **Run context** | Always scoped to a specific run or latest run |
+
+The Dynamic view answers: *"What happened in this execution, and where did it go wrong?"*
+
+---
+
+### 5.3 Switching Between Views
+
+| Control | Behaviour |
+|---|---|
+| **Static / Logical toggle** | Shows the structural graph with no run status overlay. Quality badges show policy coverage, not results. |
+| **Dynamic / Runtime toggle** | Activates the run selector. Graph is overlaid with the selected run's status. Execution timeline is shown. |
+| **Run selector** | Available only in Dynamic mode. Options: Latest Run, specific run from history, or Compare Two Runs. |
+| **State preservation** | Switching between views preserves the selected root node, depth, and filter state. Only the data overlay changes. |
+| **URL encoding** | The view mode (static or dynamic) and selected run are encoded in the URL so that shared links preserve the context. |
+
+---
+
+## 6. Entry Points — Dashboard and Alert
+
+There are two primary ways to enter the lineage system. Each carries a different intent and pre-loads a different context into the Lineage Explorer.
+
+### 6.1 Dashboard Entry — Selection-Driven Lineage
+
+The dashboard is the **planning and monitoring gateway**. A user selects what they want to see — either a dataset or a pipeline — using org metadata and filter criteria before entering the canvas. The lineage opens in **Static view by default**, because dashboard-driven exploration is typically structural and analytical.
+
+#### Entry Path A — Dataset-Centric Selection
+
+The user selects one or more datasets as the subject of the lineage. The Lineage Explorer opens in the **Dataset perspective**, showing what datasets are used to build the selected dataset and what downstream datasets it feeds.
+
+**Selection filters available:**
+
+| Filter | Values |
+|---|---|
+| Domain / Subdomain | Business or data domain |
+| Owning Team | Team responsible for the dataset |
+| Criticality | Tier 1 · Tier 2 · Tier 3 |
+| Data Product | Datasets belonging to a named data product |
+| Schema / Catalog | Unity Catalog path |
+| Tags | System or user-defined tags |
+| Freshness Status | On Time · Stale · Not Monitored |
+| Quality Score | Any · Below 95% · Below 80% · Unmonitored |
+
+**What loads:** Lineage Explorer opens with the selected dataset centred, Dataset perspective active, Static view on, dataset-to-dataset relationships rendered.
+
+---
+
+#### Entry Path B — Pipeline-Centric Selection
+
+The user selects one or more pipelines as the subject of the lineage. The Lineage Explorer opens in the **Pipeline perspective**, showing the full Input → Process → Output chain for the selected pipeline.
+
+**Selection filters available:**
+
+| Filter | Values |
+|---|---|
+| Platform | Airflow · dbt · Databricks |
+| Domain / Subdomain | Business or data domain |
+| Owning Team | Team responsible for the pipeline |
+| Criticality | Tier 1 · Tier 2 · Tier 3 |
+| Status (Latest Run) | Succeeded · Failed · Running · Unknown |
+| SLA Status | On Time · At Risk · Breached · Not Set |
+| Tags | System or user-defined tags |
+| Namespace | DAG namespace, Databricks workspace, dbt project |
+| Alert Severity | Critical · High · Medium · Low · None |
+
+**What loads:** Lineage Explorer opens with the selected pipeline centred, Pipeline perspective active, Static view on, full execution chain rendered.
+
+---
+
+#### Switching from Static to Dynamic on the Dashboard
+
+Once the user is in the Lineage Explorer (reached from the dashboard), they can switch to the Dynamic (Runtime) view using the Static/Dynamic toggle. This activates the run selector and overlays the latest run's status on the same graph they were exploring. The transition is immediate and does not require re-navigation.
+
+---
+
+### 6.2 Alert Entry — Run-Scoped Lineage
+
+An alert fires (via ADOC, Slack, PagerDuty, or email). The alert notification contains a deep link that opens the lineage system **directly in Dynamic view**, pre-loaded with the specific failing run.
+
+**Context pre-loaded on alert entry:**
+
+| Element | Source |
+|---|---|
+| Pipeline identity | Alert payload |
+| Run ID (failing run) | Alert payload — cross-platform correlation ID |
+| Failing node | Pre-selected; details panel open with error summary |
+| Execution timeline | Rendered and scrolled to the failing span |
+| Run status overlay | Active on all nodes and edges |
+| Quality policy result | Loaded for the failing node if a policy triggered the alert |
+
+**View on alert entry:** Dynamic (Runtime) view is active. The user can toggle to Static view at any time to see the structural context of the failure without the run overlay.
+
+**Alert types that support lineage deep links:**
+
+| Alert Type | Lineage Context Loaded |
+|---|---|
+| Pipeline failure | Failing pipeline run, failing node pre-selected |
+| SLA breach | The pipeline whose SLA was breached, latest run loaded |
+| Data quality failure | The dataset whose quality check failed, policy result in details panel |
+| Schema change detected | The affected dataset, upstream producer pipeline in view |
+| Freshness violation | The stale dataset, producer pipeline in view |
 
 ---
 
 ## 7. User Journey Maps
 
-### 7.1 Data Operations — Alert to Root Cause
+The following journeys represent the primary end-to-end flows a user takes from entry to goal completion. Each journey identifies the entry point, the sequence of interactions, and the end state.
+
+---
+
+### Journey 1 — Dashboard: Dataset Selection to Lineage Exploration
+
+**Goal:** Understand what datasets feed into a target dataset and what consumes it — for governance or pre-change assessment.
 
 ```
-Alert fires (Slack / PagerDuty)
-"customer_orders_etl | FAILED | P1 | [View Lineage →]"
-         │
-         ▼
-Run-level lineage opens — pre-loaded context
-  · Failing node pre-selected: dbt model stg_orders
-  · Error summary visible in panel: "Null rate on order_id: 23% > 5% threshold"
-  · Execution timeline rendered; failing span is highlighted
-         │
-         ▼
-Engineer reviews error in details panel (no tool switch)
-  · Records read: 1.2M  ·  Records written: 0  ·  Duration: 3m 41s
-  · Quality policy result linked
-         │
-         ▼
-Engineer clicks "Trace Upstream"
-  · Graph expands upstream; Root-Cause perspective activates
-  · Upstream source: s3://raw/orders — Freshness warning "4h 12m late, expected every 2h"
-         │
-         ▼
-Engineer clicks "View Impact"
-  · Downstream: 3 pipelines, 2 Tier-1 datasets at risk
-  · SLA: rpt_revenue deadline in 2h 14m
-         │
-         ▼
-Engineer copies shareable deep link → pastes in incident channel
-  · Recipient sees access-controlled version of the same view
-         │
-         ▼
-On re-run: lineage updates near real-time; all nodes green; SLA resolves
+USER OPENS PIPELINE HEALTH DASHBOARD
+  Filters the dataset list:
+    · Domain: Commercial
+    · Criticality: Tier 1
+    · Quality Score: Below 95%
+  Selects dataset: catalog.gold.fct_orders
+           │
+           ▼
+LINEAGE EXPLORER OPENS — Static (Logical) View
+  Dataset perspective is active
+  fct_orders is centred
+  Left side: Source datasets with transformation edges
+  Right side: Downstream consuming datasets and pipelines
+  Each dataset node shows: freshness status · quality score · owner · SLA
+           │
+           ▼
+USER EXPLORES THE STATIC GRAPH
+  Clicks a transformation edge on the left
+    → Popover shows: pipeline name, owner team, last run status
+    → Does not expand into tasks (dataset-centric view)
+  Hovers over downstream node: rpt_revenue
+    → Tooltip: Tier 1 · SLA: daily by 06:00 · Quality: 97.1%
+           │
+           ▼
+USER SWITCHES TO DYNAMIC (RUNTIME) VIEW
+  Toggles Static → Dynamic
+  Run selector activates — latest run is pre-selected
+  Run status overlaid: fct_orders node shows SUCCEEDED
+  Transformation edges coloured by data flow status
+  Execution timeline appears (condensed — shows pipeline-level spans)
+           │
+           ▼
+USER INSPECTS A SPECIFIC HISTORICAL RUN
+  Opens run selector → selects a failed run from 3 days ago
+  fct_orders node turns red (FAILED)
+  Upstream transformation edge turns red
+  User clicks the failing node → details panel shows error summary
+           │
+           ▼
+END STATE
+  User has identified the quality issue and the run in which it occurred
+  Copies shareable deep link to the failing run view
 ```
 
 ---
 
-### 7.2 ETL Engineer — Pre-Change Impact Analysis
+### Journey 2 — Dashboard: Pipeline Selection to Lineage Exploration
+
+**Goal:** Understand the full end-to-end execution chain of a pipeline — from input data through all processing steps to output datasets.
 
 ```
-Engineer searches "fct_orders" in global search
-  · Autocomplete: dbt model | catalog.gold.fct_orders | Owner: Data Engineering
-         │
-         ▼
-Lineage Explorer opens — Pipeline perspective, fct_orders centred
-  · Full Input → Process → Output chain visible
-  · Upstream: stg_orders → int_orders → fct_orders
-  · Downstream: 4 datasets, 2 pipelines, 1 BI connection
-         │
-         ▼
-Engineer sets depth to "All Downstream"
-  · Tier-1 dataset: rpt_customer_revenue highlighted
-  · SLA indicator: expected by 06:00 daily — at risk
-         │
-         ▼
-Engineer opens Column Lineage on fct_orders
-  · order_total: raw.orders.amount → SUM in int_orders → fct_orders.order_total
-  · Downstream: rpt_customer_revenue.revenue ← fct_orders.order_total
-         │
-         ▼
-Engineer either proceeds with change or flags dependency to dataset owner before deploying
-```
-
----
-
-### 7.3 Data Steward — Dataset Audit
-
-```
-Steward opens catalog.gold.fct_orders in data catalog
-  · Clicks "View Lineage"
-         │
-         ▼
-Dataset perspective activates — fct_orders centred
-  · Producers (left): 3 pipeline nodes shown as single edges with pipeline label
-  · Consumers (right): rpt_revenue, ml_features, marketing_dashboard
-         │
-         ▼
-Steward reviews node details panel
-  · Owner: Data Engineering  ·  Steward: Jane D.
-  · Freshness: updated 45m ago, expected every 2h — On Time
-  · Quality: 98.4% — last 7 days
-         │
-         ▼
-Steward opens Policies tab
-  · 3 active: completeness, referential integrity, freshness — all passing
-  · 1 warning: row count variance
-         │
-         ▼
-Steward exports lineage as PDF for governance review
-  · Export contains only entities within the steward's domain access
+USER OPENS PIPELINE HEALTH DASHBOARD
+  Filters the pipeline list:
+    · Platform: Airflow
+    · Domain: Commercial
+    · Status: Failed
+    · Criticality: Tier 1
+  Selects pipeline: customer_orders_etl
+           │
+           ▼
+LINEAGE EXPLORER OPENS — Static (Logical) View
+  Pipeline perspective is active
+  customer_orders_etl is centred
+  Left: Input datasets (s3://raw/orders, s3://raw/customers)
+  Centre: Airflow DAG → Tasks → dbt Job → Models → Databricks Workflow → Tasks
+  Right: Output datasets (gold.fct_orders, gold.dim_customers)
+  All processing nodes are expanded — full Input → Process → Output chain visible
+           │
+           ▼
+USER REVIEWS THE STRUCTURAL DESIGN
+  Clicks on the dbt Job node → details panel opens
+    → Shows: model count, owner, domain, 3 quality policies attached
+  Clicks on gold.fct_orders → details panel shows: SLA, criticality, steward
+  Expands the Databricks Workflow node → individual tasks rendered
+           │
+           ▼
+USER RUNS IMPACT ANALYSIS (on static graph)
+  Right-clicks fct_orders → View Downstream Impact
+  Impact perspective activates
+  Downstream: rpt_revenue (Tier 1) · ml_features (Tier 2) · 3 other datasets
+  SLA at risk: rpt_revenue — deadline in 2h 14m
+           │
+           ▼
+USER SWITCHES TO DYNAMIC VIEW TO CHECK LATEST RUN
+  Toggles Static → Dynamic
+  Latest run status overlaid: all nodes SUCCEEDED — green
+  Duration: 12m 04s (baseline: 11m 30s — within normal range)
+  User is satisfied — no action needed
+           │
+           ▼
+END STATE
+  User has confirmed the pipeline structure, downstream impact, and run health
+  Returns to dashboard
 ```
 
 ---
 
-## 8. Navigation and Entry Points
+### Journey 3 — Alert Entry: Failure to Root Cause
 
-### 8.1 Primary Entry Points
+**Goal:** Identify root cause of a pipeline failure and assess downstream impact — without leaving the platform.
 
-| Entry Point | Where | Context Pre-Loaded |
+```
+ALERT FIRES IN SLACK / PAGERDUTY
+  "customer_orders_etl | FAILED | P1 | SLA: Breached | [View Lineage →]"
+           │
+           ▼
+LINEAGE EXPLORER OPENS — Dynamic (Runtime) View — pre-loaded
+  Failing run is already selected
+  Failing node pre-selected: dbt model stg_orders (shown in red)
+  Details panel open: "Null rate on order_id: 23% exceeded threshold of 5%"
+  Execution timeline rendered: failing span highlighted, downstream spans grey (skipped)
+           │
+           ▼
+ENGINEER REVIEWS ERROR IN DETAILS PANEL
+  Records read: 1.2M · Records written: 0 · Duration: 3m 41s
+  Quality policy result: FAILED — Null rate on order_id
+  Link to compiled SQL — opens in dbt Cloud (new tab)
+           │
+           ▼
+ENGINEER TRACES UPSTREAM — ROOT CAUSE INVESTIGATION
+  Clicks "Trace Upstream" (context menu or panel action)
+  Root-Cause perspective activates
+  Upstream chain expanded:
+    s3://raw/orders → [Freshness warning: 4h 12m late, expected every 2h]
+    ingest_task → SUCCEEDED (data arrived, but with null order_ids in source)
+  Evidence cards rendered below the graph:
+    Card 1 (ROOT CAUSE): s3://raw/orders — arrived 4h late, contained null order_ids
+    Card 2 (PROPAGATION): stg_orders — null rate exceeded; model failed
+    Card 3 (BLOCKED): int_orders, fct_orders — skipped due to upstream failure
+           │
+           ▼
+ENGINEER CHECKS DOWNSTREAM IMPACT
+  Clicks "View Downstream Impact"
+  Impact perspective activates
+  Downstream impacted: 3 pipelines · 2 Tier-1 datasets · 1 BI connection
+  SLA at risk: rpt_revenue — deadline passed (breached)
+  Owning team: Analytics Platform
+           │
+           ▼
+ENGINEER SHARES EVIDENCE AND ESCALATES
+  Copies shareable deep link (current Dynamic view + failing run + root cause)
+  Pastes in incident channel — recipient sees access-controlled version
+  Optionally exports impact summary as CSV for incident ticket
+           │
+           ▼
+AFTER REMEDIATION — RE-RUN VALIDATION
+  Engineer returns to the same deep link
+  Selects the re-run from the run selector
+  All nodes show SUCCEEDED · Duration back to baseline
+  SLA breach indicator marked as resolved
+           │
+           ▼
+END STATE
+  Root cause identified, downstream impact communicated, re-run validated
+  All within the observability platform — no tool switching
+```
+
+---
+
+### Journey 4 — Pre-Change Impact Analysis (Pipeline-Centric)
+
+**Goal:** Validate that a planned change to a dbt model does not break downstream consumers before deploying.
+
+```
+ENGINEER SEARCHES "fct_orders" IN GLOBAL SEARCH
+  Autocomplete: dbt model · catalog.gold.fct_orders · Owner: Data Engineering
+           │
+           ▼
+LINEAGE EXPLORER OPENS — Static (Logical) View
+  Pipeline perspective, fct_orders centred
+  Upstream: stg_orders → int_orders → fct_orders (full processing chain visible)
+  Downstream: 4 datasets · 2 pipelines · 1 BI connection
+           │
+           ▼
+ENGINEER SETS DEPTH TO "ALL DOWNSTREAM"
+  Full downstream tree rendered
+  Tier-1 node highlighted: rpt_customer_revenue
+  SLA indicator: expected by 06:00 daily
+           │
+           ▼
+ENGINEER OPENS COLUMN LINEAGE ON fct_orders
+  Column perspective activates on fct_orders
+  Column: order_total
+    Upstream: raw.orders.amount → SUM aggregation in int_orders → fct_orders.order_total
+    Downstream: rpt_customer_revenue.revenue ← fct_orders.order_total
+           │
+           ▼
+END STATE
+  Engineer confirms the downstream dependency scope
+  Flags rpt_customer_revenue owner before deploying the change
+  No Dynamic view needed — this is entirely structural analysis
+```
+
+---
+
+### Journey 5 — Dataset Audit (Dataset-Centric, Governance)
+
+**Goal:** Audit the full producer and consumer lineage of a critical dataset for a governance review.
+
+```
+USER OPENS catalog.gold.fct_orders IN DATA CATALOG
+  Clicks "View Lineage"
+           │
+           ▼
+LINEAGE EXPLORER OPENS — Static (Logical) View
+  Dataset perspective active · fct_orders centred
+  Left: 3 transformation edges from source datasets (collapsed — no task detail)
+  Right: rpt_revenue · ml_features · marketing_dashboard
+           │
+           ▼
+USER CLICKS A TRANSFORMATION EDGE (left side)
+  Popover: Pipeline — customer_orders_etl · Owner: Data Engineering · Last run: SUCCEEDED 45m ago
+  Does not expand into tasks — dataset-centric view maintained
+           │
+           ▼
+USER REVIEWS NODE DETAILS PANEL FOR fct_orders
+  Owner: Data Engineering · Steward: Jane D.
+  Freshness: updated 45m ago · expected every 2h · On Time
+  Quality: 98.4% · 3 policies active — all passing · 1 warning: row count variance
+           │
+           ▼
+USER SWITCHES TO DYNAMIC VIEW TO VERIFY RECENT RUNS
+  Toggles Static → Dynamic · Latest run selected
+  All nodes SUCCEEDED · Quality score from this run: 98.4%
+  User selects a run from last Tuesday (known incident)
+    → stg_orders shows FAILED · fct_orders shows FAILED
+    → Quality result: Null rate on order_id exceeded threshold
+           │
+           ▼
+END STATE
+  User exports lineage (Static view, domain-scoped) as PDF for governance documentation
+  Export contains only datasets within the user's authorised domain
+```
+
+---
+
+## 8. Interaction: Pipeline Health Dashboard
+
+The dashboard is the landing page for all lineage activity. Its primary role is to let users **scope and select** — either a dataset or a pipeline — before entering the Lineage Explorer. It also surfaces active failures and SLA breaches so that monitoring intent is served before any exploration begins.
+
+### 8.1 Summary Cards (Always Visible)
+
+| Card | Shows | Click Behaviour |
 |---|---|---|
-| Alert deep link | Slack / PagerDuty / ADOC alert | Run ID, failed node, error summary |
-| Pipeline listing | ADOC → Discover → Pipelines → pipeline name | Pipeline context, latest run |
-| Dataset asset page | ADOC → Discover → Assets → View Lineage | Dataset as lineage root, dataset perspective |
-| Global search | Global header search bar | Selected entity as lineage root |
-| Run details page | ADOC → Pipeline Run Details → View Lineage | Specific run, execution timeline |
-| Data product page | ADOC → Data Products → Lineage tab | Data product, business perspective |
-| Node context menu | Any node on the canvas | Impact or root-cause perspective pre-set |
-
-### 8.2 Navigation Hierarchy
-
-```
-Pipeline Health Overview          ← Default landing page for Ops and Admin
-       │
-       └──► Lineage Explorer      ← Interactive canvas; persona perspective active
-                   │
-                   ├──► Run-Level Lineage + Execution Timeline
-                   ├──► Impact Analysis View
-                   ├──► Root-Cause Investigation View
-                   └──► Column-Level Lineage View
-```
+| Total Pipelines | Count of registered pipelines in scope | Resets table filters to show all |
+| Runs (Last 24h) | Total runs with success/failure breakdown | Click segment → filters table to that status |
+| SLA Breaches | Pipelines that missed SLA, grouped by priority | Click → filters to SLA-breached pipelines |
+| Open Alerts | Count by severity: Critical · High · Medium · Low | Click severity → filters to that alert severity |
 
 ---
 
-## 9. Interaction: Pipeline Health Overview
+### 8.2 Two-Tab Selection Panel
 
-This is the landing page for lineage and pipeline monitoring. It answers: **"What is the state of all pipelines right now?"** — before any lineage exploration begins.
+The dashboard presents two tabs for lineage selection: **By Pipeline** and **By Dataset**. Both tabs share a common filter bar (org metadata and contextual filters). The selection made in either tab determines the root entity and perspective that opens in the Lineage Explorer.
 
-### 9.1 Summary Cards
+#### Tab A — By Pipeline
 
-Four always-visible summary cards at the top of the page. Each card is interactive.
-
-| Card | Shows | Click Action |
-|---|---|---|
-| Total Pipelines | Count of registered pipelines in scope | Resets table to show all |
-| Runs (Last 24h) | Total runs, with success/failure breakdown | Click a segment → filters table to that status |
-| SLA Breaches | Count of pipelines that missed SLA, grouped by priority | Click → filters table to SLA-breached pipelines |
-| Open Alerts | Alert count by severity (Critical, High, Medium, Low) | Click a severity → filters table to that alert severity |
-
-### 9.2 Pipeline Health Table
+A sortable, filterable table of pipelines. Selecting a pipeline opens the Lineage Explorer in Pipeline perspective, Static view.
 
 | Column | Description |
 |---|---|
-| Pipeline Name | Name with platform icon and domain badge. Click → opens run-level lineage. |
-| Status | Last run outcome: Succeeded / Failed / Running / Cancelled / Unknown |
-| Reliability | 7-day success rate (%) with a mini sparkline |
+| Pipeline Name | Name with platform icon and domain badge |
+| Status | Last run outcome: Succeeded / Failed / Running / Unknown |
+| Reliability | 7-day success rate (%) with mini sparkline |
 | SLA | On Time / At Risk / Breached / Not Set |
 | Open Alerts | Count by severity icon |
-| Last Run | Timestamp and duration deviation from baseline (e.g. +3m vs avg) |
-| Downstream Impact | Count of downstream pipelines and datasets at risk if this pipeline fails |
+| Last Run | Timestamp and duration deviation from baseline |
+| Downstream Impact | Count of downstream pipelines and datasets |
 | Actions | Open Lineage · View Latest Run · View Alerts |
 
-**Grouping:** Pipelines are grouped by Criticality Tier (Tier 1 first) by default. Each group is collapsible.
+Grouping: by Criticality Tier by default (Tier 1 first). Each group is collapsible.
 
-**Filtering:** All filter dimensions from Section 23 apply. Filter state is preserved in the URL.
+#### Tab B — By Dataset
 
-**Persona defaults:**
+A filterable list of datasets. Selecting a dataset opens the Lineage Explorer in Dataset perspective, Static view.
 
-| Persona | Default Sort | Default Filter |
-|---|---|---|
-| Data Operations | Status DESC (Failed first) | All, last 24h |
-| ETL Engineer | Reliability ASC (lowest first) | My team's pipelines, last 7 days |
-| Data Steward | Domain grouping | Their domain, last 7 days |
-| Data Owner | Tier 1 first | Their data products, last 24h |
-| Platform Admin | SLA Breaches first | All tenants, last 24h |
-
-### 9.3 Recent Failures Timeline
-
-A horizontal timeline below the table showing the last 6 hours of failures across the namespace. Each failure marker is clickable and opens the run-level lineage for that specific run, with the failing node pre-selected.
+| Column | Description |
+|---|---|
+| Dataset Name | Name with catalog path and domain badge |
+| Freshness | Last updated and freshness status (On Time / Stale / Not Monitored) |
+| Quality Score | % of checks passed, with 7-day trend sparkline |
+| Owner | Owning team and data steward |
+| Criticality | Tier 1 / Tier 2 / Tier 3 |
+| SLA | SLA status if one is configured |
+| Producers | Count of upstream pipelines writing to this dataset |
+| Consumers | Count of downstream pipelines or tools reading from this dataset |
+| Actions | View Lineage · View Quality Detail |
 
 ---
 
-## 10. Interaction: Lineage Explorer
+### 8.3 Shared Filter Bar (Both Tabs)
 
-The Lineage Explorer is the central interactive canvas for lineage visualization. It is reached from search, the Pipeline Health table, asset pages, or alert deep links.
+The filter bar applies to whichever tab is active. Filters are composable and persist across tab switches within the same session.
 
-### 10.1 Canvas State on Load
+| Filter Group | Filters |
+|---|---|
+| Org Metadata | Domain · Subdomain · Business Unit · Team · Owner · Tags |
+| Platform (pipeline tab) | Airflow · dbt · Databricks · External |
+| Criticality | Tier 1 · Tier 2 · Tier 3 |
+| Status (pipeline tab) | Succeeded · Failed · Running · Unknown |
+| SLA Status | On Time · At Risk · Breached · Not Set |
+| Freshness (dataset tab) | On Time · Stale · Not Monitored |
+| Quality (dataset tab) | Any · Below 95% · Below 80% · Unmonitored |
+| Alert Severity | Critical · High · Medium · Low · None |
+| Time Range | Last 1h · 6h · 24h · 7d · 30d · Custom |
 
-When the Lineage Explorer opens, the following must be true within 3 seconds:
+---
 
+### 8.4 Recent Failures Timeline (Bottom of Dashboard)
+
+A horizontal timeline for the last 6 hours showing pipeline failures across the namespace. Each failure marker is clickable and opens the Lineage Explorer in Dynamic view, with the failing run pre-selected and the failing node highlighted. This is the **inline alert entry path** for users who are already on the dashboard.
+
+---
+
+## 9. Interaction: Lineage Explorer
+
+The Lineage Explorer is the central interactive canvas. It is reached from the dashboard (dataset or pipeline selection), from global search, from asset pages, or from alert deep links.
+
+### 9.1 Canvas State on Load
+
+On entry, within 3 seconds:
 - The root entity (pipeline, dataset, or run) is centred in the canvas
-- The persona's default perspective is applied
-- The persona's default depth is applied
-- If entered from an alert, the failing node is selected and the details panel is open
-- If entered from a dataset, the dataset perspective is active
+- The correct perspective is activated based on entry path (Pipeline for pipeline selection, Dataset for dataset selection, Execution for alert entry)
+- The correct view mode is active: **Static** for dashboard entry, **Dynamic** for alert entry
+- If entered from an alert, the failing node is pre-selected and the details panel is open
+- Filter state from the dashboard is carried into the canvas
 
-### 10.2 Perspective Selector
+---
 
-A persistent control (not a modal) that switches the perspective without re-loading the page. Perspective changes are reflected in the URL so they are shareable.
+### 9.2 Static / Dynamic Toggle
 
-Switching perspective:
-- Changes which nodes are highlighted or dimmed
-- Changes default depth
-- Does not reset filter state
-- Does not require a page reload
+A persistent, always-visible toggle in the canvas toolbar. It switches the data layer on the same graph without reloading or re-centering.
 
-### 10.3 Depth Control
+| State | What Changes |
+|---|---|
+| Switching to Static | Run status overlay removed · quality badges show policy coverage · execution timeline hidden · topology and ownership visible |
+| Switching to Dynamic | Run selector activates · run status overlaid on all nodes and edges · execution timeline shown · quality badges show run-specific results |
 
-A stepper control (1 · 2 · 3 · 4 · 5 · All) controlling how many hops upstream and downstream are rendered. Changing depth is applied immediately. Nodes beyond the selected depth are not removed; they are replaced with a cluster placeholder showing the count of hidden nodes.
+---
 
-### 10.4 Run Selector
+### 9.3 Perspective Selector
+
+A persistent control that changes which nodes are highlighted and which are expanded, without reloading the page. Perspectives are described in Section 10. Switching perspective does not reset filter state or selected run.
+
+### 9.4 Depth Control
+
+A stepper (1 · 2 · 3 · 4 · 5 · All) controlling how many hops upstream and downstream are rendered. Changing depth applies immediately. Nodes beyond depth are replaced with cluster placeholders showing the hidden node count.
+
+### 9.5 Run Selector (Dynamic Mode Only)
 
 | Option | Behaviour |
 |---|---|
-| Latest | Renders lineage with the status of the most recent run overlaid on all nodes and edges |
-| Specific Run (dropdown) | Fetches and overlays the status of the selected historical run |
-| Compare Two Runs | Opens a split view: left = run A, right = run B; node status differences are highlighted |
+| Latest | Overlays the most recent run's status on all nodes and edges |
+| Specific Run | Fetches and overlays a selected historical run |
+| Compare Two Runs | Split view: run A on left, run B on right; status differences highlighted |
 
-### 10.5 Graph Layout Toggle
-
-Three layout modes, toggled without reloading:
-
-- **Left-to-Right** (default): Source on far left, consumers on far right; standard data-flow direction
-- **Top-to-Bottom**: Source at top; useful for deep pipelines
-- **Grouped**: Nodes clustered by platform or domain with visual separators
-
-### 10.6 Canvas Toggles
-
-Persistent toggles that filter what is drawn on the canvas:
+### 9.6 Canvas Toggles
 
 | Toggle | Effect |
 |---|---|
 | Show / Hide Dataset Nodes | Removes or shows dataset nodes; edges between pipelines become direct |
-| Show / Hide Task-Level Nodes | Collapses pipeline internals to a single logical node or expands to show tasks/models |
-| Quality Overlay | Adds quality score badge to all dataset and pipeline nodes |
+| Show / Hide Task-Level Nodes | Collapses pipeline internals to a logical node or expands to tasks/models |
+| Quality Overlay | Adds quality badge to all nodes (policy coverage in Static; run results in Dynamic) |
 | SLA Overlay | Adds SLA status indicator to all nodes |
-| Critical Path Highlight | Highlights the longest execution path in the selected run |
+| Critical Path Highlight (Dynamic only) | Highlights the longest execution path in the selected run |
 
-### 10.7 Save and Share
+### 9.7 Graph Layout
 
-- **Save View:** Saves the current perspective, filters, depth, and layout as a named view. Views are accessible to the saving user and optionally shared to a team.
-- **Share:** Generates a deep link encoding the current state (perspective, filters, depth, selected node, run). The link re-applies the recipient's RBAC on load.
-- **Export:** Exports the visible lineage graph and node metadata as PDF or structured CSV. Export scope is limited to entities the exporting user is authorised to view.
+Three layout modes, toggled without reloading:
+
+| Layout | Use Case |
+|---|---|
+| Left-to-Right (default) | Source on far left, consumers on far right — standard data-flow direction |
+| Top-to-Bottom | Source at top; better for deep pipelines |
+| Grouped by Domain or Platform | Nodes clustered with visual separators; useful for cross-domain or cross-platform graphs |
+
+### 9.8 Save, Share, and Export
+
+| Action | Behaviour |
+|---|---|
+| Save View | Saves perspective, filters, depth, layout, and view mode as a named view; optionally shared to a team |
+| Share | Generates a deep link encoding perspective, filters, depth, selected node, run, and view mode; re-applies recipient's RBAC on load |
+| Export | Exports the visible lineage graph and node metadata as PDF or structured CSV; scoped to entities the exporting user is authorised to view |
 
 ---
 
-## 11. Lineage Perspectives
+## 10. Lineage Perspectives
 
-| Perspective | Purpose | Default Depth | Nodes Highlighted | Primary Persona |
+| Perspective | Purpose | View Mode | Default Depth | Nodes Highlighted |
 |---|---|---|---|---|
-| **Pipeline** | Full execution chain — Input → Process → Output | 3 | All pipeline and dataset nodes; tasks expanded | ETL Engineer |
-| **Dataset** | Dataset-to-dataset relationships; transformation edges abstracted | 3 | Dataset nodes; pipelines shown as labelled edges | Data Steward |
-| **Execution** | Run-scoped with status overlay on every node and edge | All (run scope) | All run participants coloured by status | Data Operations |
-| **Impact** | Downstream of a selected node; criticality-coloured | All downstream | Downstream nodes by tier; non-impacted dimmed | ETL Engineer, Data Steward |
-| **Root-Cause** | Upstream from a selected failing node; failure path highlighted | 3 upstream | Failure chain highlighted; non-chain nodes dimmed | Data Operations |
-| **Business** | Logical pipelines and data products only; no task-level detail | 2 | Collapsed logical pipeline and data product nodes | Data Owner |
-| **Cross-Platform** | All platforms grouped and visible | 2 | Platform-grouped clusters | Platform Admin |
-| **Column Lineage** | Field-to-field transformation graph within and across datasets | Dataset-scoped | Column-level nodes expanded inside dataset nodes | ETL Engineer, Data Steward |
+| **Pipeline** | Full Input → Process → Output chain | Static or Dynamic | 3 | All pipeline and dataset nodes; tasks expanded |
+| **Dataset** | Dataset-to-dataset relationships; pipelines as transformation edges | Static or Dynamic | 3 | Dataset nodes primary; pipelines collapsed to edges |
+| **Execution** | Run-scoped with status overlay on every node and edge | Dynamic only | All (run scope) | All run participants coloured by status |
+| **Impact** | Downstream of a selected node; criticality-coloured | Static or Dynamic | All downstream | Downstream nodes by tier; non-impacted dimmed |
+| **Root-Cause** | Upstream from a failing node; failure chain highlighted | Dynamic only | 3 upstream | Failure chain highlighted; non-chain nodes dimmed |
+| **Business** | Logical pipelines and data products; no task-level detail | Static preferred | 2 | Collapsed logical pipeline and data product nodes |
+| **Cross-Platform** | All platforms grouped and visible | Static or Dynamic | 2 | Platform-grouped clusters |
+| **Column Lineage** | Field-to-field transformation graph | Static or Dynamic | Dataset-scoped | Column-level nodes expanded inside dataset nodes |
 
 ---
 
-## 12. Interaction: Run-Level Lineage and Execution Timeline
+## 11. Interaction: Run-Level Lineage and Execution Timeline (Dynamic View)
 
-This view is reached from the Pipeline Health table (click latest failed run), from an alert deep link, or from the Run Selector in the Lineage Explorer.
+This interaction is activated when the user enters from an alert deep link, selects a specific run from the run selector, or clicks a failure marker in the dashboard timeline. It is always in **Dynamic view**.
 
-### 12.1 Run Header
-
-Always visible at the top of the run view:
+### 11.1 Run Header (Always Visible)
 
 | Element | Content |
 |---|---|
-| Pipeline name | Clickable — opens pipeline detail page |
-| Run ID | The cross-platform correlation ID tying Airflow, dbt, and Databricks runs together |
-| Aggregated run status | Succeeded / Failed / Running / Cancelled across all platforms in the run |
-| Duration | Actual duration with comparison to 7-day baseline (e.g. +3m vs avg) |
-| Data reliability ratio | Quality checks passed vs total evaluated (e.g. 2/3 passed) |
-| Run navigation | ← Previous Run · Select Run ▼ · Next Run → · Compare Runs |
+| Pipeline Name | Clickable — opens pipeline detail page |
+| Run ID | Cross-platform correlation ID tying Airflow, dbt, and Databricks runs together |
+| Aggregated Status | Succeeded / Failed / Running / Cancelled across all platforms |
+| Duration | Actual vs 7-day baseline (e.g. 14m 39s · ▲ +3m vs avg) |
+| Data Reliability Ratio | Quality checks passed vs total evaluated (e.g. 2/3 passed) |
+| Run Navigation | ← Previous Run · Select Run ▼ · Next Run → · Compare Runs |
 
-### 12.2 Lineage Graph (Run-Scoped)
+### 11.2 Lineage Graph (Run-Scoped)
 
-- The same lineage graph as the Lineage Explorer, but every node and edge is coloured by this run's execution status
-- The Execution perspective is active by default
-- Skipped nodes are visually distinct from failed nodes; both are distinct from succeeded
-- Clicking any node opens the details panel scoped to this run (records in/out, duration, error)
+- The same canvas as the Lineage Explorer, with run status overlaid on every node and edge
+- Execution perspective is active by default
+- Skipped nodes are visually distinct from failed nodes
+- Clicking a node opens the details panel scoped to this run (records in/out, duration, error message)
 
-### 12.3 Execution Timeline
+### 11.3 Execution Timeline
 
-A Gantt-style span chart rendered below (or alongside) the lineage graph. Each row is one span.
+A Gantt-style span chart rendered alongside the lineage graph. Each row is one span.
 
 | Element | Behaviour |
 |---|---|
-| Root span | First row — represents the full pipeline run wall-clock time |
-| Child spans | Indented below their parent; reflects the execution hierarchy |
-| Span bar | Length = duration; colour = status |
-| Bottleneck indicator | Spans contributing more than 20% of total duration are marked with a flame icon |
+| Root span | First row — full pipeline run wall-clock time |
+| Child spans | Indented by hierarchy; Airflow tasks, dbt models, Databricks tasks each at their level |
 | Concurrent spans | Parallel tasks shown as overlapping bars at the same indentation level |
-| Cross-platform spans | dbt and Databricks spans are visually differentiated by platform band |
-| Click on span | Selects the corresponding node in the lineage graph and opens the details panel |
-| Hover on span | Shows: span name, status, start time, duration, records in/out |
+| Cross-platform spans | dbt and Databricks spans differentiated by platform colour band |
+| Bottleneck indicator | Spans contributing more than 20% of total run duration marked with a flame icon |
+| Click on span | Selects the corresponding node in the lineage graph; opens details panel |
+| Hover on span | Name · status · start time · duration · records in/out |
 
-### 12.4 Run Correlation Identifiers
+### 11.4 Run Correlation Identifiers
 
 | Identifier | Purpose |
 |---|---|
@@ -537,9 +775,9 @@ A Gantt-style span chart rendered below (or alongside) the lineage graph. Each r
 | Databricks Run ID | The Databricks Workflow run triggered by Airflow |
 | Dataset Version / Partition | The specific version or partition produced or consumed in this run |
 
-When correlation cannot be established across platforms, the runs are shown as separate nodes with a "Correlation unavailable" indicator — not silently merged.
+When correlation cannot be established, the runs are shown as separate nodes with a "Correlation unavailable" indicator — not silently merged.
 
-### 12.5 Input / Output Asset Panel
+### 11.5 Input / Output Asset Panel
 
 A tab below the timeline listing every dataset the run consumed or produced:
 
@@ -549,130 +787,122 @@ A tab below the timeline listing every dataset the run consumed or produced:
 | Direction | Read (consumed) or Written (produced) |
 | Records | Record count for this run |
 | Bytes | Data volume |
-| Quality Score | Quality check result scoped to this run's output |
+| Quality Score | Check result scoped to this run's output |
 | Version / Partition | Specific partition or write version |
 | Freshness | Whether updated within expected freshness window |
 
 ---
 
-## 13. Interaction: Impact Analysis
+## 12. Interaction: Impact Analysis
 
-**Entry:** Node context menu → View Downstream Impact · or Impact perspective from perspective selector · or alert link "View Impact."
+**Entry:** Node context menu → View Downstream Impact · Impact perspective · Alert notification "View Impact" link.
 
-### 13.1 What the Interaction Provides
+Starting from a selected node, this interaction renders all downstream nodes coloured by criticality and distance.
 
-Starting from a selected node, Impact Analysis renders all downstream nodes coloured by criticality and distance from the source.
-
-| Node State | Visual Treatment |
+| Node State | Visual |
 |---|---|
 | Directly impacted (1 hop) | Fully highlighted — amber fill |
-| Indirectly impacted (2+ hops) | Lighter highlight — amber border, no fill |
+| Indirectly impacted (2+ hops) | Amber border, no fill |
 | Tier-1 nodes anywhere downstream | Red highlight regardless of hop distance |
 | Not in downstream path | Dimmed / greyed out |
 
-### 13.2 Impact Summary Panel
-
-Rendered alongside the graph (not replacing it):
+**Impact Summary Panel** (alongside the graph, not replacing it):
 
 | Element | Content |
 |---|---|
-| Direct impact count | Nodes immediately downstream of the selected node |
+| Direct impact count | Nodes immediately downstream |
 | Total downstream count | Full downstream count across all depth levels |
 | Tier breakdown | Tier-1 / Tier-2 / Tier-3 counts |
-| By owning team | Grouped count of impacted nodes per team |
+| By owning team | Impacted node count per team |
 | SLA at risk | Downstream Tier-1 or Tier-2 nodes whose SLA falls within the expected resolution window |
-| Notify owners action | Generates a pre-populated notification to owners of impacted Tier-1 and Tier-2 nodes |
-| Export impact report | Structured CSV or PDF of the impact summary scoped to authorised entities |
+| Notify owners | Generates a pre-populated notification to owners of impacted Tier-1 and Tier-2 nodes |
+| Export impact report | Structured CSV or PDF of the impact summary, scoped to authorised entities |
+
+Impact Analysis works in **both Static and Dynamic view**:
+- In Static view: shows the structural blast radius of any future change or current failure
+- In Dynamic view: shows the actual run-time blast radius of the selected failing run, with execution status on each downstream node
 
 ---
 
-## 14. Interaction: Root-Cause Investigation
+## 13. Interaction: Root-Cause Investigation
 
-**Entry:** Node context menu on a failed node → Trace Upstream Root Cause · or Root-Cause perspective from perspective selector · or alert deep link when alert type is failure.
+**Entry:** Context menu on a failed node → Trace Upstream Root Cause · Root-Cause perspective · Alert deep link when alert type is failure.
 
-### 14.1 What the Interaction Provides
+This interaction is **Dynamic view only** — it requires a failing run context.
 
-From the selected failing node, the system expands upstream lineage (default: 3 levels) and highlights the failure chain — the ordered sequence of nodes from the most upstream failing node down to the selected failure.
+From the selected failing node, the system expands upstream lineage (default 3 levels) and highlights the failure chain — the ordered sequence from the most upstream failing node to the selected failure. Non-chain nodes are dimmed.
 
-Non-chain nodes are dimmed. The failure chain is rendered in the graph and also as an ordered list of **evidence cards** that appear below the graph.
+**Evidence Cards** (ordered list below the graph, most upstream first):
 
-### 14.2 Evidence Cards
-
-Each node in the failure chain is represented as an evidence card in read order (most upstream first):
-
-| Card Section | Content |
+| Field | Content |
 |---|---|
-| Role indicator | ROOT CAUSE CANDIDATE / FAILURE PROPAGATION / BLOCKED (Skipped) |
+| Role indicator | ROOT CAUSE CANDIDATE · FAILURE PROPAGATION · BLOCKED (Skipped) |
 | Node name and platform | Name, entity type, platform icon |
-| Failure signal | The specific observable that indicates failure (freshness delay, quality policy result, error message) |
-| Causal annotation | Human-readable statement linking this node's failure to the next node's failure |
+| Failure signal | Observable that indicates failure — freshness delay, quality policy result, error message |
+| Causal annotation | Statement linking this node's failure to the next in the chain |
 | Actions | Open in source platform · View Policy Result · View Full Logs · View Asset Details |
 
-### 14.3 AI-Assisted Root Cause (Where ADOC ADM is Enabled)
-
-When ADM is enabled, an additional suggestion panel appears:
-
+**AI-Assisted Root Cause (Where ADOC ADM is Enabled):**
 - Summarises the failure chain in plain language
 - Proposes the most likely root cause with confidence level
-- Suggests a remediation action
-- Links to the upstream asset or source system most likely responsible
+- Suggests a remediation action with a link to the upstream asset or source system
 
 ---
 
-## 15. Interaction: Column-Level Lineage
+## 14. Interaction: Column-Level Lineage
 
-**Entry:** Dataset node context menu → View Column Lineage · or Column Lineage perspective from perspective selector · or global search for a column name.
+**Entry:** Dataset node context menu → View Column Lineage · Column Lineage perspective · Search for a column name.
 
-### 15.1 What the Interaction Provides
+The canvas zooms into the selected dataset and expands each dataset node to reveal its columns. Edges show the transformation applied between columns.
 
-The canvas zooms into the selected dataset and expands each dataset node to reveal its columns. Edges between columns show the transformation applied.
+Column lineage renders for:
+- Direct field mappings (passthrough)
+- Type-cast transformations (CAST)
+- Aggregation derivations (SUM, COUNT, AVG)
+- Multi-source joins (column A from table X + column B from table Y → column C)
 
-Column lineage is rendered for:
-- Direct field mappings (column A → column A unchanged)
-- Type-cast transformations (column A → CAST as column B)
-- Aggregation derivations (column A → SUM → column B)
-- Multi-source joins (column A + column B → column C)
-
-### 15.2 Column Node Attributes
+**Column Node Attributes:**
 
 | Attribute | Description |
 |---|---|
 | Column name | Field name within the dataset |
 | Data type | Declared or inferred type |
-| Transformation label | SQL function or expression applied (e.g. SUM, CAST, COALESCE) |
+| Transformation label | SQL function applied (SUM · CAST · COALESCE · JOIN) |
 | Sensitivity label | PII / Confidential / Internal / Public, where catalogued |
 | Quality indicator | Whether this column has an active quality check |
 | Lineage source | OpenLineage parsing / SQL parsing / Manual annotation |
 
-### 15.3 Column Search
+**Column Search:** Searching a column name from the global search bar opens the parent dataset in Column Lineage view with the column highlighted and its full upstream and downstream trace rendered.
 
-Searching for a column name from the global search bar opens the parent dataset in Column Lineage view with the matching column highlighted and its full upstream and downstream trace rendered.
+Works in **both Static and Dynamic view**:
+- Static: shows the configured column transformations
+- Dynamic: shows column-level data volume and quality results for the selected run, where available
 
 ---
 
-## 16. Node Specification
+## 15. Node Specification
 
-### 16.1 Node Visual Anatomy
+### 15.1 Universal Node Attributes
 
-Every node carries the following elements regardless of entity type:
+Every node, regardless of type, displays the following:
 
-| Element | Content |
+| Attribute | Requirement |
 |---|---|
-| Platform icon | Airflow / dbt / Databricks / Delta / S3 / External |
+| Platform icon | Airflow · dbt · Databricks · Delta / S3 · External |
 | Entity type label | DAG · Task · Job · Model · Workflow · Dataset · Data Product |
 | Name | Business or technical name — whichever is available |
-| Status badge | Icon + text label (never colour alone) |
+| Status badge | Icon + text label — **never colour alone** |
 | Criticality badge | Tier 1 / Tier 2 / Tier 3, where set |
-| Quality score | Percentage badge, where a quality policy is attached |
-| SLA indicator | On Time / At Risk / Breached / Not Set |
+| Quality badge | % score in Static (policy coverage); run-specific % in Dynamic |
+| SLA indicator | On Time · At Risk · Breached · Not Set |
 | Owner | Team or individual name |
 | Restricted indicator | Lock icon when the current user has partial access |
 
-### 16.2 Node Types and Minimum Attributes
+### 15.2 Node Types and Minimum Attributes
 
 | Node Type | Minimum Visible | Additional on Hover |
 |---|---|---|
-| Airflow DAG | Name, status, owner, schedule summary | Namespace, last run timestamp, task count, success rate |
+| Airflow DAG | Name, status, owner, schedule summary | Namespace, last run, task count, success rate |
 | Airflow Task | Name, task type icon, status | Operator, retries, start time, duration |
 | dbt Job | Name, project, status | Environment, model count, last run |
 | dbt Model | Name, materialization icon, status | Database, schema, execution duration |
@@ -684,9 +914,7 @@ Every node carries the following elements regardless of entity type:
 | Data Product | Product name, health score, SLA | Owner team, constituent datasets |
 | Unknown / Unresolved | Technical ID, discovery source | Last seen, unresolved reason |
 
-### 16.3 Status Encoding
-
-Status must be encoded with both icon and colour. Colour is never the sole indicator.
+### 15.3 Status Encoding (Icon + Colour — Never Colour Alone)
 
 | Status | Icon | Colour |
 |---|---|---|
@@ -697,38 +925,43 @@ Status must be encoded with both icon and colour. Colour is never the sole indic
 | Skipped | — | Grey |
 | Unknown | ? | Light grey |
 
+### 15.4 Node Behaviour Differences: Static vs Dynamic
+
+| Attribute | Static View | Dynamic View |
+|---|---|---|
+| Status badge | Not shown (or shows "last known" greyed) | Shows run-specific status with icon |
+| Quality badge | Policy coverage count (e.g. "3 policies") | Run-specific quality score (e.g. 98.4%) |
+| Border style | Neutral / ownership-coloured | Status-coloured per run result |
+| Details panel | Ownership, domain, SLA definition, policy list | Run status, duration, records in/out, error, policy results |
+
 ---
 
-## 17. Edge Specification
+## 16. Edge Specification
 
-### 17.1 Edge Types
+### 16.1 Edge Types
 
 | Edge | Meaning | Visual |
 |---|---|---|
-| Orchestrates | Airflow DAG controls another pipeline | Solid arrow |
+| Orchestrates | Airflow controls another pipeline | Solid arrow |
 | Triggers | Airflow task starts a dbt job or Databricks Workflow | Solid bold arrow |
 | Executes | Job executes a model or notebook | Dashed arrow |
 | Reads | Pipeline / task consumes a dataset | Arrow from dataset to pipeline |
 | Writes | Pipeline / task creates or updates a dataset | Arrow from pipeline to dataset |
-| Transforms | Dataset derived from another dataset | Curved arrow between datasets |
+| Transforms | Dataset derived from another (dataset-centric view) | Curved arrow between datasets |
 | Depends On | Entity depends on another completing first | Dotted arrow |
 | Column Derives From | Field in one dataset maps to a field in another | Thin line between column nodes |
 | Unknown | Discovered relationship not yet classified | Grey dotted arrow |
 
-### 17.2 Run-Status Edge Overlay
-
-When a run is selected, edges carry the data-flow status of that run:
+### 16.2 Edge Status Overlay (Dynamic View Only)
 
 | State | Visual |
 |---|---|
-| Successful flow | Green edge |
-| Failed flow | Red edge, broken animation |
+| Successful data flow | Green edge |
+| Failed data flow | Red edge, broken animation |
 | Skipped / not executed | Grey edge |
 | Partial flow (quality warning) | Orange edge |
 
-### 17.3 Edge Detail on Click
-
-Clicking an edge shows a small popover with:
+### 16.3 Edge Detail on Click
 
 | Attribute | Description |
 |---|---|
@@ -737,149 +970,148 @@ Clicking an edge shows a small popover with:
 | Discovery Source | OpenLineage / Platform API / Scanner / Manual |
 | First Seen | When first detected |
 | Last Seen | Most recent confirmed execution |
-| Run Reference | Pipeline run where this edge was last observed |
-| Data Volume | Records or bytes transferred in the most recent run, where available |
+| Run Reference (Dynamic) | Pipeline run where this edge was last observed |
+| Data Volume (Dynamic) | Records or bytes transferred in the selected run |
 
 ---
 
-## 18. Data Quality Integration
+## 17. Data Quality Integration
 
-Data quality is embedded into lineage — not a separate view. Every node shows observable health in-line.
+Quality is embedded in lineage — not a separate view. Every node shows observable health inline.
 
-### 18.1 Quality Score Overlay
+### 17.1 Quality Signals by View Mode
 
-When quality overlay is enabled, every dataset node shows a quality score badge (e.g. 98.4%). Every pipeline node shows the data reliability score from executed policies. Nodes with no quality policies show an **"Unmonitored"** indicator.
-
-### 18.2 Quality Signals by Node Type
-
-| Node Type | Signal Shown |
+| Mode | Quality Signal |
 |---|---|
-| Dataset node | Overall quality score (% checks passed), freshness status |
-| dbt Model node | Test pass/fail count, row count, link to failed SQL |
-| Airflow Task node | Records in vs records out, quality automation result |
-| Databricks Task node | Records processed, reconciliation result if configured |
+| Static | Policy coverage: how many policies are attached and of what type. Does not show pass/fail results. |
+| Dynamic | Run-specific results: pass/fail count, affected rows, quality score for the selected run. |
 
-### 18.3 Hard-Linked vs Soft-Linked Policies
+### 17.2 Quality Signals by Node Type
 
-| Type | Meaning in Lineage |
+| Node Type | Signal |
 |---|---|
-| **Hard-Linked** | Policy runs with this pipeline. Score reflects this specific run's data. Shown as solid score badge. |
-| **Soft-Linked** | Policy has its own schedule. Score reflects most recent policy execution after this run. Shown with a "~" indicator to signal approximate scope. |
+| Dataset node | Quality score % · freshness status · policy coverage (Static) or run results (Dynamic) |
+| dbt Model | Test pass/fail count · row count · link to failed SQL (Dynamic) |
+| Airflow Task | Records in vs records out · quality automation result (Dynamic) |
+| Databricks Task | Records processed · reconciliation result if configured (Dynamic) |
 
-### 18.4 Policies Tab in Details Panel
+### 17.3 Hard-Linked vs Soft-Linked Policies
+
+| Type | Behaviour in Lineage |
+|---|---|
+| Hard-Linked | Policy runs with the pipeline. Score reflects this specific run's data. Shown as solid score badge. |
+| Soft-Linked | Policy has its own schedule. Score reflects most recent execution after this run. Shown with a "~" indicator to signal approximate scope. |
+
+### 17.4 Policies Tab in Details Panel
 
 When a node is selected, the Policies tab shows:
 - Policy name and type (Data Quality / Reconciliation / Schema Drift / Data Drift)
 - Last execution status and timestamp
-- Pass/fail count
-- Affected row count for failed checks
-- Link to full policy execution report
+- Pass/fail count and affected row count for failures
+- Link to the full policy execution report
 
 ---
 
-## 19. Node and Edge Interaction Behaviours
+## 18. Node and Edge Interaction Behaviours
 
-### 19.1 Node Interactions
+### 18.1 Node Interactions
 
 | Interaction | Behaviour |
 |---|---|
 | Hover | Tooltip: status, owner, last run timestamp, input count, output count, quality score |
 | Single click | Opens the details panel for the node; graph remains unchanged |
 | Double click | Opens the full pipeline or asset detail page in a new tab |
-| Right-click / context menu | Shows contextual actions (see 19.2) |
+| Right-click / context menu | Shows contextual actions (see 18.2) |
 | Expand | Reveals internal tasks, models, or notebooks within a pipeline node |
 | Collapse | Returns a pipeline to its logical view |
-| Focus | Re-centres the graph on the selected node and resets visible depth relative to it |
+| Focus | Re-centres the graph on the selected node; resets visible depth relative to it |
 | Pin | Keeps a node visible even when it falls outside the current depth filter |
 
-### 19.2 Node Context Menu Actions
+### 18.2 Node Context Menu Actions
 
 | Action | Available On | Behaviour |
 |---|---|---|
 | View Details | All | Opens / updates the details panel |
-| Trace Upstream Root Cause | Any node | Switches to Root-Cause perspective; upstream chain expanded |
-| View Downstream Impact | Any node | Switches to Impact perspective; downstream impact rendered |
+| Trace Upstream Root Cause | Any node (Dynamic) | Switches to Root-Cause perspective; upstream chain expanded |
+| View Downstream Impact | Any node | Switches to Impact perspective |
 | View Column Lineage | Dataset nodes | Switches to Column Lineage perspective |
 | Open in Source Platform | Pipeline / task nodes | Opens entity in Airflow, dbt Cloud, or Databricks UI |
 | Open in Data Catalog | Dataset nodes | Opens asset in the data catalog |
 | View All Runs | Pipeline nodes | Opens run history for the pipeline |
-| View Alerts | Any node with alerts | Opens alert list scoped to this node |
-| Share This View | All | Copies deep link to the current node's lineage context |
+| View Alerts | Nodes with alerts | Opens alert list scoped to this node |
+| Share This View | All | Copies deep link encoding current view mode, perspective, and selected node |
 
-### 19.3 Restricted Nodes
+### 18.3 Restricted Nodes
 
-When a user encounters a node they are not authorised to view:
-- The node is rendered as a masked boundary node with a lock icon
-- The node name is replaced with "Restricted Entity"
-- Edges to and from the restricted node are shown, but no metadata is surfaced
-- A tooltip reads: "You do not have access to view this asset"
+- Rendered as a masked boundary node with a lock icon
+- Name replaced with "Restricted Entity"
+- Edges to and from the node are shown; no metadata surfaced
+- Tooltip: "You do not have access to view this asset"
 - No restricted metadata ever reaches the frontend payload
 
 ---
 
-## 20. Large Graph Handling
+## 19. Large Graph Handling
 
 | Scenario | Behaviour |
 |---|---|
-| More than 50 nodes | Nodes clustered by domain or platform; each cluster is expandable with a count badge |
-| More than 200 edges | Related edges bundled into a single thick arrow with a count badge |
-| Deep lineage (5+ levels) | Additional levels load progressively on explicit user request ("Load 2 more levels") |
-| High-degree node (20+ connections) | Immediate connections shown first; remaining shown behind an expand control |
-| Circular dependency | Cycle highlighted in red; "View Cycle" button opens a focused cycle-only subgraph |
-| Cross-domain lineage | Nodes grouped by domain with visual domain separators |
-| Repeated micro-pipeline steps | Collapsed into a single logical pipeline node by default |
+| More than 50 nodes | Nodes clustered by domain or platform; each cluster expandable with count badge |
+| More than 200 edges | Related edges bundled into a single thick arrow with count badge |
+| Deep lineage (5+ levels) | Additional levels load progressively on explicit user request |
+| High-degree node (20+ connections) | Immediate connections shown first; remaining behind an expand control |
+| Circular dependency | Cycle highlighted in red; "View Cycle" opens focused cycle-only subgraph |
+| Cross-domain lineage | Nodes grouped by domain with visual separators |
+| Repeated micro-pipeline steps | Collapsed to a single logical node by default |
 
-Server-side filtering and progressive loading are mandatory. The frontend must render the initial visible portion before the full graph is available.
+Server-side filtering and progressive loading are mandatory. The frontend renders the initial visible portion before the full graph is available.
 
 ---
 
-## 21. Search and Navigation
+## 20. Search and Navigation
 
-### 21.1 Global Search
+### 20.1 Global Search
 
-Search is accessible from the global header on all screens. Results are tenant-aware and RBAC-filtered.
+Tenant-aware and RBAC-filtered. Accessible from the global header on all screens.
 
 | Capability | Specification |
 |---|---|
-| Searchable entities | Pipeline, DAG, Task, Job, Model, Workflow, Dataset, Column, Tag, Owner, Team |
-| Auto-suggestion | Up to 10 results in a dropdown, grouped by entity type |
-| Fuzzy matching | Partial name matches return results |
-| Column search | Returns parent dataset, opens Column Lineage perspective with column highlighted |
-| Owner / team search | Returns all entities owned by the person or team |
-| Tag search | Returns all entities with the matching tag |
-| Recent searches | Last 5 searches shown in the dropdown |
+| Searchable entities | Pipeline · DAG · Task · Job · Model · Workflow · Dataset · Column · Tag · Owner · Team |
+| Auto-suggestion | Up to 10 results grouped by entity type |
+| Column search | Returns parent dataset; opens Column Lineage perspective with column highlighted |
+| Owner / team search | Returns all pipelines and datasets owned by the person or team |
+| Tag search | Returns all tagged entities |
 
-### 21.2 Navigation Behaviour
+### 20.2 Navigation Behaviour
 
 | Behaviour | Specification |
 |---|---|
-| Breadcrumb | Every screen shows: Domain → Platform → Entity as a navigable breadcrumb |
-| Deep links | Every screen, perspective, run, and selected node has a stable, bookmarkable URL |
-| Context preservation | Filters, depth, run, and time range are preserved when navigating between nodes |
+| Breadcrumb | Domain → Platform → Entity, navigable on every screen |
+| Deep links | Every screen, perspective, view mode, run, and selected node has a stable bookmarkable URL |
+| Context preservation | Filters, depth, run, view mode, and time range preserved when navigating between nodes |
 | Back navigation | Browser back returns to the previous graph state without context loss |
-| Source navigation | Opens the selected entity in its native platform (Airflow / dbt Cloud / Databricks) |
 
 ---
 
-## 22. Empty and Error States
+## 21. Empty and Error States
 
 | Scenario | Behaviour |
 |---|---|
-| No lineage found | "No lineage discovered. Discovery status: [Pending / Not configured]." Link to integration status. |
-| Partial lineage — upstream missing | Show known lineage; mark upstream boundary with a dashed node labelled "Unknown upstream" |
-| Partial lineage — downstream missing | Show known lineage; mark boundary with "Consumers not yet discovered" |
+| No lineage found | "No lineage discovered. Discovery status: Pending / Not configured." Link to integration status. |
+| Partial lineage — upstream missing | Known lineage shown; upstream boundary marked "Unknown upstream" as a dashed node |
+| Partial lineage — downstream missing | Known lineage shown; boundary marked "Consumers not yet discovered" |
 | Restricted entity in path | Masked boundary node with lock icon; no metadata surfaced |
 | Integration unavailable | Last-known lineage shown with banner: "Lineage from [Platform] is stale. Last synced: [timestamp]." |
 | Missing run correlation | Runs shown as separate nodes with "Correlation unavailable" tooltip — not silently merged |
 | Missing dataset metadata | Dataset node shown with warning badge; technical identifier only |
 | Graph load failure | Current graph preserved; retry control shown; canvas not blanked |
-| Stale lineage | Banner with last refresh timestamp and "Refresh Now" action |
+| Dynamic view — no runs found | "No runs recorded for this pipeline. Switch to Static view to explore the structure." |
+| Alert entry — run expired / deleted | "This run is no longer available. Showing the latest run instead." — with a link to run history |
 
 ---
 
-## 23. Organizational Metadata and Filtering
+## 22. Organizational Metadata and Filtering
 
-### 23.1 Organizational Metadata Carried on All Nodes
+### 22.1 Org Metadata Carried on All Nodes
 
 | Group | Attributes | Source |
 |---|---|---|
@@ -892,7 +1124,7 @@ Search is accessible from the global header on all screens. Results are tenant-a
 | Tags | System-generated and user-defined | Pipeline metadata, Catalog, Scanner |
 | Criticality | Tier 1 / Tier 2 / Tier 3 | Manual assignment, Catalog |
 
-### 23.2 Filter Dimensions
+### 22.2 Filter Dimensions (Canvas — applies to both views)
 
 All filter values are scoped to the current user's authorised entities before being presented.
 
@@ -911,15 +1143,15 @@ All filter values are scoped to the current user's authorised entities before be
 | Quality Score | Any · Below 95% · Below 80% · Unmonitored | Single |
 | Alert Severity | Critical · High · Medium · Low · None | Yes |
 
-Filter state is persisted in the page URL for shareability and bookmarking.
+Filter state is persisted in the URL for shareability and bookmarking.
 
 ---
 
-## 24. Tenancy and Access Control
+## 23. Tenancy and Access Control
 
 | Requirement | Specification |
 |---|---|
-| Tenant isolation | Users see only entities belonging to authorised tenants; enforced at the API layer, not in the UI |
+| Tenant isolation | Users see only entities in authorised tenants; enforced at the API layer |
 | Node authorisation | Each pipeline and dataset node supports individual RBAC |
 | Edge authorisation | Relationships must not expose metadata of unauthorised source or target entities |
 | Masked boundary | Unauthorised entities shown as locked boundary nodes; no metadata surfaced |
@@ -931,116 +1163,109 @@ Filter state is persisted in the page URL for shareability and bookmarking.
 
 ---
 
-## 25. Logs, Events, and Metrics Panel
+## 24. Logs, Events, and Metrics Panel
 
-The details panel slides in from the right when a node or edge is selected. It occupies approximately 30% of the canvas width and does not replace the graph.
+Slides in from the right when a node or edge is selected. Does not replace the graph. ~30% canvas width.
 
-### 25.1 Panel Tabs
+### 24.1 Panel Tabs
 
-| Tab | Content |
-|---|---|
-| Overview | Name, platform, entity type, owner, domain, tags, criticality, SLA, discovery source |
-| Run Status | Current status, duration, start/end time, deviation from baseline |
-| Inputs / Outputs | Datasets read and written in this run; record counts and partition versions |
-| Logs | Error summary from the most recent failure; deep link to full logs in the source platform |
-| Events | Chronological list: start, complete, retry, failed, SLA breach, schema change |
-| Policies | Linked quality policies, last execution status, reliability score |
-| Metrics | Records in/out, bytes, duration trend, success rate (sparklines) |
-| Alerts | Open alerts scoped to this node, grouped by severity |
+| Tab | Content | Available In |
+|---|---|---|
+| Overview | Name, platform, type, owner, domain, tags, criticality, SLA, discovery source | Static + Dynamic |
+| Run Status | Status, duration, start/end, deviation from baseline | Dynamic only |
+| Inputs / Outputs | Datasets read/written in this run; record counts; partition versions | Dynamic only |
+| Logs | Error summary for the most recent failure; deep link to full logs in source platform | Dynamic only |
+| Events | Chronological: start, complete, retry, failed, SLA breach, schema change | Dynamic only |
+| Policies | Linked quality policies; last execution status; reliability score | Static (coverage) + Dynamic (results) |
+| Metrics | Records in/out, bytes, duration trend, success rate sparklines | Dynamic only |
+| Alerts | Open alerts scoped to this node, grouped by severity | Static + Dynamic |
 
-### 25.2 Metrics Shown
+### 24.2 Metrics Shown (Dynamic View)
 
 | Category | Metrics |
 |---|---|
-| Execution | Duration (current + 7-day trend), queue time, retry count, success rate |
-| Data | Records read, records written, bytes read, bytes written |
-| Freshness | Last update, expected frequency, freshness delay |
-| Reliability | 7-day reliability score, 30-day SLA attainment, mean time to recovery |
-| Quality | Quality score (latest + 7-day trend), policy pass rate, test failure count |
-| Lineage | Upstream count, downstream count, impacted dataset count |
-
-Summarised logs are shown in-panel. Full logs are always accessed via a deep link to the source platform.
+| Execution | Duration (current + 7-day trend) · queue time · retry count · success rate |
+| Data | Records read · records written · bytes read · bytes written |
+| Freshness | Last update · expected frequency · freshness delay |
+| Reliability | 7-day reliability score · 30-day SLA attainment · mean time to recovery |
+| Quality | Quality score (latest + 7-day trend) · policy pass rate · test failure count |
+| Lineage | Upstream count · downstream count · impacted dataset count |
 
 ---
 
-## 26. Non-Functional Requirements
+## 25. Non-Functional Requirements
 
 | Area | Requirement |
 |---|---|
-| **Performance** | Summary cards: load ≤ 2s. Lineage graph (≤50 nodes): initial render ≤ 3s. Additional nodes load progressively without blocking the initial view. |
-| **Scalability** | Backend supports server-side filtering, clustering, and progressive loading for graphs with more than 500 nodes. Frontend renders clusters, not raw node lists, at this scale. |
-| **Accessibility** | WCAG 2.1 AA. Status, criticality, and severity paired with icon or text — never colour alone. |
-| **Responsiveness** | Desktop (1440px+) is the primary target. Large tablet (1024px) supported with a simplified layout. |
-| **Consistency** | Node and relationship definitions are identical across all perspectives and platforms. |
+| **Performance** | Dashboard summary cards: ≤ 2s. Lineage graph initial render (≤50 nodes): ≤ 3s. View mode toggle (Static ↔ Dynamic): ≤ 1s. Additional nodes load progressively without blocking the initial view. |
+| **Scalability** | Backend supports server-side filtering, clustering, and progressive loading for graphs with more than 500 nodes. |
+| **Accessibility** | WCAG 2.1 AA. Status, criticality, and severity always paired with icon or text — never colour alone. |
+| **Responsiveness** | Desktop (1440px+) primary. Large tablet (1024px) supported with simplified layout. |
+| **Consistency** | Node and relationship definitions identical across all perspectives, view modes, and platforms. |
 | **Traceability** | Every node and edge displays its discovery source (OpenLineage / API / Scanner / Manual). |
 | **Security** | Unauthorised metadata never reaches the browser. All filtering and RBAC enforced at the API layer. |
-| **Availability** | When a source platform integration is unavailable, the last-known lineage is shown with a staleness banner. No blank canvas. |
-| **Deep Links** | Every screen, perspective, run, and selected node has a stable, bookmarkable, RBAC-respecting URL. |
-| **Audit** | All access events, exports, and restricted-asset view attempts are logged and attributed to the authenticated user. |
+| **Availability** | When a source platform integration is unavailable, last-known lineage shown with a staleness banner. No blank canvas. |
+| **Deep Links** | Every screen, perspective, view mode, run, and selected node has a stable, RBAC-respecting bookmarkable URL. |
+| **Audit** | All access events, view mode switches, exports, and restricted-asset view attempts are logged and attributed. |
 
 ---
 
-## 27. Acceptance Criteria
+## 26. Acceptance Criteria
 
-Criteria are organised by persona goal and are directly testable.
-
-### Goal 1 — Data Operations: Alert to root cause without leaving the platform
+### A — Dashboard Selection to Lineage
 
 | ID | Criterion |
 |---|---|
-| LIN-OPS-01 | An alert deep link opens the run-level lineage of the specific failed run with the failing node pre-selected and its error summary visible without additional navigation |
-| LIN-OPS-02 | From the failing node, the engineer switches to Root-Cause perspective in one action and sees the upstream failure chain with evidence cards |
-| LIN-OPS-03 | The execution timeline shows spans across Airflow, dbt, and Databricks correlated under a single run, with skipped nodes distinguishable from failed nodes |
-| LIN-OPS-04 | From the root-cause view, the engineer sees the downstream blast radius: count of impacted datasets by criticality tier |
-| LIN-OPS-05 | A shareable deep link is generated in one action and re-applies the recipient's RBAC on load |
+| LIN-DASH-01 | A user can filter the pipeline list by any combination of domain, team, platform, criticality, SLA status, and alert severity, and select a pipeline to open its lineage in the Pipeline perspective, Static view |
+| LIN-DASH-02 | A user can filter the dataset list by any combination of domain, team, criticality, freshness, and quality score, and select a dataset to open its lineage in the Dataset perspective, Static view |
+| LIN-DASH-03 | Filter state from the dashboard is carried into the Lineage Explorer canvas without requiring re-selection |
+| LIN-DASH-04 | The Recent Failures Timeline shows the last 6 hours of pipeline failures and each failure marker opens the corresponding run in Dynamic view |
 
-### Goal 2 — ETL Engineer: Pre-change impact analysis before deployment
-
-| ID | Criterion |
-|---|---|
-| LIN-ENG-01 | An engineer finds any dbt model, DAG, or Databricks Workflow and opens its lineage within 2 interactions via global search |
-| LIN-ENG-02 | The Pipeline perspective shows the full Input → Process → Output chain with all tasks and models expanded by default |
-| LIN-ENG-03 | Each downstream node displays its quality score and SLA status without opening the details panel |
-| LIN-ENG-04 | Column-level lineage is accessible from any dataset node and shows field-to-field transformations including aggregations and joins |
-| LIN-ENG-05 | The Impact Analysis panel shows: total downstream count, Tier-1 nodes at risk, and owning teams |
-
-### Goal 3 — Data Steward: Dataset audit with ownership and quality context
+### B — Static vs Dynamic View
 
 | ID | Criterion |
 |---|---|
-| LIN-STW-01 | Opening a dataset from the catalog activates the Dataset perspective with dataset-to-dataset relationships as the primary view |
-| LIN-STW-02 | Transformation pipelines are shown as labelled edges; clicking an edge reveals pipeline name, owner, and last run status without expanding into tasks |
-| LIN-STW-03 | Freshness status is visible on every dataset node without opening the details panel |
-| LIN-STW-04 | All active quality policies and their most recent results are visible in the node details panel |
-| LIN-STW-05 | Lineage can be exported as PDF containing only entities within the steward's authorised domain |
+| LIN-VIEW-01 | Toggling between Static and Dynamic view on the canvas does not re-centre the graph or reset the selected node, filters, or depth |
+| LIN-VIEW-02 | In Static view, nodes show policy coverage counts and ownership; run-specific status and metrics are not shown |
+| LIN-VIEW-03 | In Dynamic view, every node and edge is overlaid with the selected run's execution status; the execution timeline is visible |
+| LIN-VIEW-04 | The run selector is only accessible in Dynamic view |
+| LIN-VIEW-05 | The view mode (static or dynamic) and selected run ID are encoded in the URL so that shared links open in the same state |
 
-### Goal 4 — Data Owner: Data product health in business language
-
-| ID | Criterion |
-|---|---|
-| LIN-OWN-01 | The Business perspective shows collapsed logical pipelines with business names; no task-level detail visible by default |
-| LIN-OWN-02 | Each logical pipeline node shows: health score, SLA status, and owner team |
-| LIN-OWN-03 | A data owner understands the full lineage of their data product without expanding any technical nodes |
-
-### Goal 5 — Cross-platform run correlation
+### C — Alert Entry to Root Cause
 
 | ID | Criterion |
 |---|---|
-| LIN-COR-01 | An Airflow DAG run and the dbt and Databricks runs it triggers are shown as a single correlated execution under one root span |
-| LIN-COR-02 | The correlation ID is visible in the run header and in each correlated span |
-| LIN-COR-03 | When correlation is unavailable, runs are shown as separate nodes with a "Correlation unavailable" indicator — never silently merged |
+| LIN-ALERT-01 | An alert deep link opens the Lineage Explorer in Dynamic view with the failing run pre-selected, the failing node pre-selected, and the error summary visible in the details panel — no additional navigation required |
+| LIN-ALERT-02 | From the failing node, the engineer activates Root-Cause perspective in one action and sees the upstream failure chain with ordered evidence cards |
+| LIN-ALERT-03 | The execution timeline shows all spans across Airflow, dbt, and Databricks correlated under one run; skipped nodes are visually distinct from failed nodes |
+| LIN-ALERT-04 | From root-cause view the engineer switches to Impact perspective and sees downstream impacted datasets grouped by criticality tier and owning team |
+| LIN-ALERT-05 | A shareable deep link (Dynamic view, same run, same node) is generated in one action and re-applies recipient's RBAC on load |
 
-### Goal 6 — Access control is enforced without information leakage
+### D — Cross-Platform Run Correlation
+
+| ID | Criterion |
+|---|---|
+| LIN-COR-01 | An Airflow DAG run and the dbt and Databricks runs it triggers are shown as a single correlated execution under one root span in the execution timeline |
+| LIN-COR-02 | When correlation is unavailable, runs are shown as separate nodes with a "Correlation unavailable" indicator — never silently merged |
+
+### E — Dataset-to-Dataset Lineage (Dataset Perspective)
+
+| ID | Criterion |
+|---|---|
+| LIN-DS-01 | In the Dataset perspective, transformation pipelines are rendered as labelled edges between dataset nodes; individual tasks are not visible unless the user explicitly expands the edge |
+| LIN-DS-02 | Clicking a transformation edge shows the pipeline name, owner team, and last run status without switching perspectives |
+| LIN-DS-03 | Column-level lineage is accessible from any dataset node and shows field-to-field transformations including aggregations and joins |
+
+### F — Access Control
 
 | ID | Criterion |
 |---|---|
 | LIN-SEC-01 | A user cannot see any node, edge, or metadata belonging to an unauthorised tenant — enforced at the API layer |
 | LIN-SEC-02 | Restricted nodes in an otherwise accessible graph are shown as masked boundary nodes — not silently removed |
-| LIN-SEC-03 | A shared deep link re-applies the recipient's RBAC; a user with fewer permissions sees a reduced view |
+| LIN-SEC-03 | A shared deep link re-applies the recipient's RBAC on load; fewer-access users see a reduced view of the same link |
 | LIN-SEC-04 | Exports contain only entities the exporting user is authorised to view |
-| LIN-SEC-05 | All node access events, exports, and restricted-asset attempts are recorded in the audit log |
 
 ---
 
-*Document version: 2.1 — Revised for interaction-first specification, merged persona table, and persona-specific lineage models.*
+*Document version: 2.2 — Revised to establish Dashboard and Alert as primary entry points; Static (Logical) vs Dynamic (Runtime) as the two fundamental view modes; User Journey Maps as the sole persona-driven section.*
 *Owner: Platform Product & Architecture Chapter — IDAF*
