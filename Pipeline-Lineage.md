@@ -95,18 +95,64 @@
 
 The complete lineage model is a directed graph connecting all platforms. This is the single source of truth from which both Static and Dynamic views are derived.
 
-| # | Layer | Platform | Entity | Receives From | Sends To | Relationship |
-|---|---|---|---|---|---|---|
-| 1 | Source | External / S3 | External Source / S3 / JDBC | — | Airflow DAG | Ingested By |
-| 2 | Orchestration | Airflow | Airflow DAG | External Source | Airflow Tasks | Contains |
-| 3 | Orchestration | Airflow | Airflow Task | Airflow DAG | dbt Cloud Job | Triggers |
-| 4 | Orchestration | Airflow | Airflow Task | Airflow DAG | Databricks Workflow | Triggers |
-| 5 | Transformation | dbt | dbt Cloud Job | Airflow Task | dbt Model Chain | Executes |
-| 6 | Transformation | dbt | dbt Model (chain) | dbt Cloud Job | Output Dataset | Reads → Writes |
-| 7 | Processing | Databricks | Databricks Workflow | Airflow Task | Databricks Tasks | Contains |
-| 8 | Processing | Databricks | Databricks Tasks | Databricks Workflow | Output Dataset | Reads → Writes |
-| 9 | Storage | Delta / S3 | Output Dataset (Delta Table) | dbt Models + Databricks Tasks | Downstream Pipelines / BI / ML | Consumed By |
-| 10 | Consumption | Various | Downstream Consumer Pipelines / BI / ML | Output Dataset | — | Reads |
+<div style="font-family:sans-serif;font-size:13px;max-width:580px;padding:8px;">
+
+  <div style="text-align:center;margin-bottom:4px;">
+    <div style="display:inline-block;background:#dbeafe;border:2px solid #2563eb;border-radius:6px;padding:10px 20px;font-weight:700;text-align:left;">
+      External Source &nbsp;/&nbsp; Raw Storage (S3) &nbsp;/&nbsp; JDBC System<br>
+      <small style="font-weight:400;font-size:11px;color:#1e40af;">Raw events · reference tables · third-party feeds · files · streams</small>
+    </div>
+  </div>
+
+  <div style="text-align:center;color:#6b7280;font-size:18px;line-height:26px;">↓ <small style="font-size:11px;font-style:italic;">ingested and landed into raw storage</small></div>
+
+  <div style="text-align:center;margin-bottom:4px;">
+    <div style="display:inline-block;background:#fef3c7;border:2px solid #d97706;border-radius:6px;padding:10px 20px;font-weight:700;text-align:left;">
+      Airflow DAG &nbsp;→&nbsp; Airflow Tasks<br>
+      <small style="font-weight:400;font-size:11px;color:#92400e;">Orchestration Layer — schedules and sequences all downstream jobs; monitors run status; retries on failure; sends completion signals</small>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-around;color:#6b7280;font-size:12px;line-height:28px;">
+    <span>↙ triggers dbt job on task completion</span>
+    <span>triggers Databricks Workflow on task completion ↘</span>
+  </div>
+
+  <div style="display:flex;gap:12px;justify-content:center;margin-bottom:4px;">
+    <div style="background:#dcfce7;border:2px solid #16a34a;border-radius:6px;padding:10px 14px;font-weight:700;text-align:left;flex:1;">
+      dbt Cloud Job<br>
+      Staging Model → Intermediate Model → Aggregated Model<br>
+      <small style="font-weight:400;font-size:11px;color:#166534;">Transformation Layer — SQL-based cleaning, joining, enrichment, and aggregation; runs dbt tests after each model; writes versioned output</small>
+    </div>
+    <div style="background:#fee2e2;border:2px solid #dc2626;border-radius:6px;padding:10px 14px;font-weight:700;text-align:left;flex:1;">
+      Databricks Workflow<br>
+      Task: Validate → Task: Enrich → Task: Publish<br>
+      <small style="font-weight:400;font-size:11px;color:#991b1b;">Processing Layer — Spark-based validation, complex enrichment, reconciliation, and controlled publishing to the output layer</small>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-around;color:#6b7280;font-size:12px;line-height:28px;">
+    <span>↘ writes curated records to output dataset</span>
+    <span>writes validated records to output dataset ↙</span>
+  </div>
+
+  <div style="text-align:center;margin-bottom:4px;">
+    <div style="display:inline-block;background:#f3e8ff;border:2px solid #7c3aed;border-radius:6px;padding:10px 20px;font-weight:700;text-align:left;">
+      Curated Output Dataset (Delta Table — Gold Layer)<br>
+      <small style="font-weight:400;font-size:11px;color:#6d28d9;">Storage Layer — quality-checked, SLA-bound, partitioned, catalogued in Unity Catalog; serves as the authoritative data product for downstream consumers</small>
+    </div>
+  </div>
+
+  <div style="text-align:center;color:#6b7280;font-size:18px;line-height:26px;">↓ <small style="font-size:11px;font-style:italic;">read by downstream consumers via Unity Catalog or API</small></div>
+
+  <div style="text-align:center;">
+    <div style="display:inline-block;background:#f3f4f6;border:2px solid #6b7280;border-radius:6px;padding:10px 20px;font-weight:700;text-align:left;">
+      Downstream Pipelines &nbsp;/&nbsp; BI Reporting Tools &nbsp;/&nbsp; ML Models &nbsp;/&nbsp; External APIs<br>
+      <small style="font-weight:400;font-size:11px;color:#374151;">Consumption Layer — reports, dashboards, model training, scoring pipelines, and downstream data products built on the curated output</small>
+    </div>
+  </div>
+
+</div>
 
 ### 4.2 Persona-Specific Lineage Representations
 
@@ -118,20 +164,57 @@ The same graph is rendered with different levels of detail depending on the user
 
 Used when a pipeline is the entry point. Every processing step in the chain is visible and inspectable.
 
-| # | Layer | Entity | Platform | Upstream | Downstream | Relationship |
-|---|---|---|---|---|---|---|
-| 1 | Input | Input Dataset A | Delta / S3 | — | Task: Ingest | Read By |
-| 2 | Input | Input Dataset B | Delta / S3 | — | Task: Ingest | Read By |
-| 3 | Orchestration | Airflow DAG | Airflow | — | Task: Ingest | Contains |
-| 4 | Orchestration | Task: Ingest | Airflow | Input Datasets A, B | dbt Job · Databricks Workflow | Triggers |
-| 5 | Transformation | dbt Job | dbt | Task: Ingest | dbt Model: stg_orders | Executes |
-| 6 | Transformation | dbt Model: stg_orders | dbt | dbt Job | dbt Model: int_orders | Transforms |
-| 7 | Transformation | dbt Model: int_orders | dbt | stg_orders | dbt Model: fct_orders | Transforms |
-| 8 | Transformation | dbt Model: fct_orders | dbt | int_orders | Output Dataset | Writes |
-| 9 | Processing | Databricks Workflow | Databricks | Task: Ingest | Task: Validate | Contains |
-| 10 | Processing | Task: Validate | Databricks | Databricks Workflow | Task: Publish | Executes |
-| 11 | Processing | Task: Publish | Databricks | Task: Validate | Output Dataset | Writes |
-| 12 | Output | gold.fct_orders | Delta | dbt fct_orders + Task: Publish | Downstream Consumer Pipelines | Consumed By |
+<div style="font-family:sans-serif;font-size:12px;padding:8px;overflow-x:auto;">
+  <table style="border-collapse:collapse;">
+    <tr>
+      <td rowspan="2" style="padding:0 6px 0 0;vertical-align:middle;">
+        <div style="background:#dbeafe;border:2px solid #2563eb;border-radius:5px;padding:8px 12px;font-weight:700;text-align:left;margin-bottom:6px;">
+          Input Dataset A<br>
+          <small style="font-weight:400;color:#1e40af;font-size:10px;">Raw source events or transactions</small>
+        </div>
+        <div style="background:#dbeafe;border:2px solid #2563eb;border-radius:5px;padding:8px 12px;font-weight:700;text-align:left;">
+          Input Dataset B<br>
+          <small style="font-weight:400;color:#1e40af;font-size:10px;">Reference or lookup data (dimensions)</small>
+        </div>
+      </td>
+      <td rowspan="2" style="text-align:center;color:#6b7280;font-size:20px;padding:0 6px;vertical-align:middle;">→</td>
+      <td rowspan="2" style="padding:0 6px;vertical-align:middle;">
+        <div style="background:#fef3c7;border:2px solid #d97706;border-radius:5px;padding:10px 12px;font-weight:700;text-align:left;">
+          Airflow DAG<br>
+          Task: Ingest<br>
+          <small style="font-weight:400;color:#92400e;font-size:10px;">Lands raw data into storage; triggers dbt job and Databricks Workflow; monitors completion and retries on failure</small>
+        </div>
+      </td>
+      <td style="color:#6b7280;font-size:13px;padding:0 6px;vertical-align:bottom;padding-bottom:10px;">→</td>
+      <td style="padding:0 6px 10px 0;vertical-align:bottom;">
+        <div style="background:#dcfce7;border:2px solid #16a34a;border-radius:5px;padding:8px 12px;font-weight:700;text-align:left;">
+          dbt Cloud Job<br>
+          Staging Model → Intermediate Model → Aggregated Model<br>
+          <small style="font-weight:400;color:#166534;font-size:10px;">SQL transformations — clean and type-cast in Staging; join and enrich in Intermediate; aggregate and finalise in Aggregated</small>
+        </div>
+      </td>
+      <td style="text-align:center;color:#6b7280;font-size:20px;padding:0 6px;vertical-align:middle;">→</td>
+      <td rowspan="2" style="padding:0 0 0 6px;vertical-align:middle;">
+        <div style="background:#f3e8ff;border:2px solid #7c3aed;border-radius:5px;padding:10px 12px;font-weight:700;text-align:left;">
+          Curated Output Table<br>
+          (Gold Layer — Delta)<br>
+          <small style="font-weight:400;color:#6d28d9;font-size:10px;">Quality-checked; SLA-bound; catalogued in Unity Catalog; served to all downstream consumers</small>
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td style="color:#6b7280;font-size:13px;padding:0 6px;vertical-align:top;padding-top:10px;">→</td>
+      <td style="padding:10px 6px 0 0;vertical-align:top;">
+        <div style="background:#fee2e2;border:2px solid #dc2626;border-radius:5px;padding:8px 12px;font-weight:700;text-align:left;">
+          Databricks Workflow<br>
+          Task: Validate → Task: Enrich → Task: Publish<br>
+          <small style="font-weight:400;color:#991b1b;font-size:10px;">Spark-based validation of record counts and data quality; complex enrichment; controlled publishing to the Delta output layer</small>
+        </div>
+      </td>
+      <td style="text-align:center;color:#6b7280;font-size:20px;padding:0 6px;vertical-align:middle;">→</td>
+    </tr>
+  </table>
+</div>
 
 ---
 
@@ -139,13 +222,49 @@ Used when a pipeline is the entry point. Every processing step in the chain is v
 
 Used when a dataset is the entry point. The orchestration machinery collapses into a labelled transformation edge. Only datasets and their relationships are primary nodes.
 
-| # | Source Dataset | Relationship | Pipeline (Abstracted as Edge) | Target Dataset |
-|---|---|---|---|---|
-| 1 | Source Dataset A | Transforms Into | customer_orders_etl | Intermediate Dataset |
-| 2 | Source Dataset B | Transforms Into | customer_orders_etl | Intermediate Dataset |
-| 3 | Intermediate Dataset | Transforms Into | customer_orders_etl | gold.fct_orders |
-| 4 | gold.fct_orders | Consumed By | reporting_pipeline | rpt_revenue |
-| 5 | gold.fct_orders | Consumed By | ml_pipeline | ml_features |
+<div style="font-family:sans-serif;font-size:12px;padding:8px;overflow-x:auto;">
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;">
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div style="background:#dbeafe;border:2px solid #2563eb;border-radius:5px;padding:8px 12px;font-weight:700;text-align:left;">
+        Source Dataset A<br>
+        <small style="font-weight:400;color:#1e40af;font-size:10px;">Raw events or transactions</small>
+      </div>
+      <div style="background:#dbeafe;border:2px solid #2563eb;border-radius:5px;padding:8px 12px;font-weight:700;text-align:left;">
+        Source Dataset B<br>
+        <small style="font-weight:400;color:#1e40af;font-size:10px;">Reference or dimension data</small>
+      </div>
+    </div>
+    <div style="text-align:center;color:#6b7280;font-size:18px;line-height:1.4;">
+      →<br>
+      <small style="font-size:9px;color:#9ca3af;display:block;white-space:nowrap;font-style:italic;">Entity ETL Pipeline</small>
+      <small style="font-size:9px;color:#9ca3af;display:block;white-space:nowrap;font-style:italic;">(pipeline abstracted as edge)</small>
+    </div>
+    <div style="background:#f3e8ff;border:2px solid #7c3aed;border-radius:5px;padding:8px 12px;font-weight:700;text-align:left;">
+      Intermediate Dataset<br>
+      <small style="font-weight:400;color:#6d28d9;font-size:10px;">Enriched · joined · cleaned</small>
+    </div>
+    <div style="text-align:center;color:#6b7280;font-size:18px;line-height:1.4;">
+      →<br>
+      <small style="font-size:9px;color:#9ca3af;display:block;white-space:nowrap;font-style:italic;">Entity ETL Pipeline</small>
+      <small style="font-size:9px;color:#9ca3af;display:block;white-space:nowrap;font-style:italic;">(pipeline abstracted as edge)</small>
+    </div>
+    <div style="background:#f3e8ff;border:2px solid #7c3aed;border-radius:5px;padding:8px 12px;font-weight:700;text-align:left;">
+      Curated Output Dataset<br>
+      <small style="font-weight:400;color:#6d28d9;font-size:10px;">Gold layer · SLA-bound · quality-checked · catalogued</small>
+    </div>
+    <div style="color:#6b7280;font-size:18px;">→</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div style="background:#f3f4f6;border:2px solid #6b7280;border-radius:5px;padding:8px 12px;font-weight:700;text-align:left;">
+        Downstream Reporting Dataset<br>
+        <small style="font-weight:400;color:#374151;font-size:10px;">BI reports · dashboards</small>
+      </div>
+      <div style="background:#f3f4f6;border:2px solid #6b7280;border-radius:5px;padding:8px 12px;font-weight:700;text-align:left;">
+        ML Feature Dataset<br>
+        <small style="font-weight:400;color:#374151;font-size:10px;">Model training · scoring</small>
+      </div>
+    </div>
+  </div>
+</div>
 
 > Clicking a transformation edge in the dataset-centric view reveals the pipeline name, owner, and last run status — without expanding into tasks.
 
@@ -155,12 +274,41 @@ Used when a dataset is the entry point. The orchestration machinery collapses in
 
 Used by data owners. Logical pipeline names and data product names only. No task-level detail unless explicitly expanded.
 
-| # | Layer | Entity Name | Entity Type | Health Score | SLA Status | Owner |
-|---|---|---|---|---|---|---|
-| 1 | Source | Source System A | Source System | — | — | External |
-| 2 | Processing | customer_orders_etl | Logical Pipeline | 94% | ⚠ At Risk | Data Engineering |
-| 3 | Product | Customer Orders Gold | Data Product | — | — | Data Engineering |
-| 4 | Consumption | Revenue Dashboard | Consuming Application | — | — | Analytics Platform |
+<div style="font-family:sans-serif;font-size:13px;max-width:460px;padding:8px;">
+
+  <div style="text-align:center;margin-bottom:4px;">
+    <div style="display:inline-block;background:#dbeafe;border:2px solid #2563eb;border-radius:6px;padding:10px 20px;font-weight:700;text-align:left;">
+      Source System<br>
+      <small style="font-weight:400;font-size:11px;color:#1e40af;">CRM · ERP · Transactional Database · Event Stream</small>
+    </div>
+  </div>
+
+  <div style="text-align:center;color:#6b7280;font-size:18px;line-height:26px;">↓ <small style="font-size:11px;font-style:italic;">raw data flows into the platform</small></div>
+
+  <div style="background:#fef3c7;border:2px solid #d97706;border-radius:6px;padding:10px 16px;font-weight:700;text-align:left;margin-bottom:4px;">
+    Entity ETL Pipeline<br>
+    <small style="font-weight:400;font-size:11px;color:#92400e;">Logical Pipeline &nbsp;|&nbsp; Health: 94% &nbsp;|&nbsp; SLA: ⚠ At Risk &nbsp;|&nbsp; Owner: Data Engineering<br>Ingests, transforms, and publishes data to the curated data product</small>
+  </div>
+
+  <div style="text-align:center;color:#6b7280;font-size:18px;line-height:26px;">↓ <small style="font-size:11px;font-style:italic;">writes curated, governed records</small></div>
+
+  <div style="text-align:center;margin-bottom:4px;">
+    <div style="display:inline-block;background:#fce7f3;border:2px solid #db2777;border-radius:6px;padding:10px 20px;font-weight:700;text-align:left;">
+      Curated Data Product<br>
+      <small style="font-weight:400;font-size:11px;color:#9d174d;">SLA-bound · catalogued · governed · quality-assured<br>Authoritative dataset served to business consumers</small>
+    </div>
+  </div>
+
+  <div style="text-align:center;color:#6b7280;font-size:18px;line-height:26px;">↓ <small style="font-size:11px;font-style:italic;">consumed by business applications</small></div>
+
+  <div style="text-align:center;">
+    <div style="display:inline-block;background:#f3f4f6;border:2px solid #6b7280;border-radius:6px;padding:10px 20px;font-weight:700;text-align:left;">
+      Consuming Application<br>
+      <small style="font-weight:400;font-size:11px;color:#374151;">BI Dashboard · Reporting Tool · External API · ML Pipeline</small>
+    </div>
+  </div>
+
+</div>
 
 ---
 
@@ -312,14 +460,34 @@ The following journeys represent the primary end-to-end flows a user takes from 
 
 **Goal:** Understand what datasets feed into a target dataset and what consumes it — for governance or pre-change assessment.
 
+<div style="font-family:sans-serif;font-size:11px;padding:10px;background:#f9fafb;border-radius:8px;border:1px solid #e5e7eb;margin-bottom:14px;overflow-x:auto;">
+  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+    <div style="background:#dbeafe;border:1.5px solid #2563eb;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">①&nbsp;Open Dashboard<br><span style="font-weight:400;">Apply Filters</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#dcfce7;border:1.5px solid #16a34a;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">②&nbsp;Select Dataset<br><span style="font-weight:400;">Aggregated Output Table</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f3e8ff;border:1.5px solid #7c3aed;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">③&nbsp;Explore Static<br><span style="font-weight:400;">Graph</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f3e8ff;border:1.5px solid #7c3aed;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">④&nbsp;Hover Node<br><span style="font-weight:400;">Tooltip</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑤&nbsp;Switch to<br><span style="font-weight:400;">Dynamic View</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#fee2e2;border:1.5px solid #dc2626;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑥&nbsp;Select Failed<br><span style="font-weight:400;">Run</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#fee2e2;border:1.5px solid #dc2626;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑦&nbsp;Click Failing<br><span style="font-weight:400;">Node</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑧&nbsp;Share<br><span style="font-weight:400;">Deep Link</span></div>
+  </div>
+</div>
+
 | Step | User Action | System Response | State After Step |
 |---|---|---|---|
-| 1 | Opens Pipeline Health Dashboard; applies filters: Domain — Commercial, Criticality — Tier 1, Quality Score — Below 95% | Dashboard dataset table narrows to matching datasets | Filtered dataset list visible |
-| 2 | Selects dataset: catalog.gold.fct_orders | Lineage Explorer opens — Static (Logical) View, Dataset perspective active; fct_orders centred; source datasets with transformation edges on left; downstream consumers on right | Static graph loaded; each node shows freshness, quality score, owner, SLA |
+| 1 | Opens Pipeline Health Dashboard; applies filters — Domain, Criticality: Tier 1, Quality Score: Below 95% | Dashboard dataset table narrows to matching datasets | Filtered dataset list visible |
+| 2 | Selects dataset: Curated Output Dataset | Lineage Explorer opens — Static (Logical) View, Dataset perspective active; Aggregated Output Table centred; source datasets with transformation edges on left; downstream consumers on right | Static graph loaded; each node shows freshness, quality score, owner, SLA |
 | 3 | Clicks a transformation edge (left side) | Popover shows: pipeline name, owner team, last run status — no task-level expansion | Dataset-centric view maintained |
-| 4 | Hovers over downstream node: rpt_revenue | Tooltip: Tier 1 · SLA: daily by 06:00 · Quality: 97.1% | Contextual metadata visible without navigation |
-| 5 | Toggles Static → Dynamic | Run selector activates; latest run pre-selected; run status overlaid on all nodes and edges; execution timeline appears | fct_orders shows SUCCEEDED; Dynamic view active |
-| 6 | Opens run selector; selects a failed run from 3 days ago | fct_orders turns red (FAILED); upstream transformation edge turns red; failing node auto-selected | Run-specific status overlaid on graph |
+| 4 | Hovers over downstream node: Downstream Reporting Dataset | Tooltip: Tier 1 · SLA: daily by 06:00 · Quality: 97.1% | Contextual metadata visible without navigation |
+| 5 | Toggles Static → Dynamic | Run selector activates; latest run pre-selected; run status overlaid on all nodes and edges; execution timeline appears | Aggregated Output Table shows SUCCEEDED; Dynamic view active |
+| 6 | Opens run selector; selects a failed run from 3 days ago | Aggregated Output Table turns red (FAILED); upstream transformation edge turns red; failing node auto-selected | Run-specific status overlaid on graph |
 | 7 | Clicks the failing node | Details panel opens with error summary scoped to the selected run | Root cause evidence visible in panel without tool switching |
 | 8 | Copies shareable deep link | Deep link generated encoding: Dynamic view, failed run ID, failing node, Dataset perspective | Link shared; recipient sees an access-controlled version |
 
@@ -329,14 +497,34 @@ The following journeys represent the primary end-to-end flows a user takes from 
 
 **Goal:** Understand the full end-to-end execution chain of a pipeline — from input data through all processing steps to output datasets.
 
+<div style="font-family:sans-serif;font-size:11px;padding:10px;background:#f9fafb;border-radius:8px;border:1px solid #e5e7eb;margin-bottom:14px;overflow-x:auto;">
+  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+    <div style="background:#dbeafe;border:1.5px solid #2563eb;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">①&nbsp;Open Dashboard<br><span style="font-weight:400;">Apply Filters</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">②&nbsp;Select Pipeline<br><span style="font-weight:400;">Entity ETL Pipeline</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f3e8ff;border:1.5px solid #7c3aed;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">③&nbsp;Click dbt<br><span style="font-weight:400;">Job Node</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f3e8ff;border:1.5px solid #7c3aed;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">④&nbsp;Click Output<br><span style="font-weight:400;">Dataset Node</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f3e8ff;border:1.5px solid #7c3aed;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑤&nbsp;Expand Databricks<br><span style="font-weight:400;">Workflow</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑥&nbsp;View Downstream<br><span style="font-weight:400;">Impact</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#dcfce7;border:1.5px solid #16a34a;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑦&nbsp;Switch to<br><span style="font-weight:400;">Dynamic View</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑧&nbsp;Return to<br><span style="font-weight:400;">Dashboard</span></div>
+  </div>
+</div>
+
 | Step | User Action | System Response | State After Step |
 |---|---|---|---|
-| 1 | Opens Pipeline Health Dashboard; applies filters: Platform — Airflow, Domain — Commercial, Status — Failed, Criticality — Tier 1 | Dashboard pipeline table narrows to matching pipelines | Filtered pipeline list visible |
-| 2 | Selects pipeline: customer_orders_etl | Lineage Explorer opens — Static (Logical) View, Pipeline perspective active; customer_orders_etl centred; input datasets on left; full processing chain in centre; output datasets on right; all tasks expanded | Full Input → Process → Output chain visible |
+| 1 | Opens Pipeline Health Dashboard; applies filters — Platform: Airflow, Domain, Status: Failed, Criticality: Tier 1 | Dashboard pipeline table narrows to matching pipelines | Filtered pipeline list visible |
+| 2 | Selects pipeline: Entity ETL Pipeline | Lineage Explorer opens — Static (Logical) View, Pipeline perspective active; Entity ETL Pipeline centred; input datasets on left; full processing chain in centre; output datasets on right; all tasks expanded | Full Input → Process → Output chain visible |
 | 3 | Clicks the dbt Job node | Details panel opens: model count, owner, domain, 3 quality policies attached | Structural metadata shown (Static view) |
-| 4 | Clicks gold.fct_orders | Details panel shows: SLA definition, criticality tier, data steward | Static node context visible |
+| 4 | Clicks Curated Output Dataset | Details panel shows: SLA definition, criticality tier, data steward | Static node context visible |
 | 5 | Expands the Databricks Workflow node | Individual Databricks tasks rendered within the workflow node | Task-level detail visible on demand |
-| 6 | Right-clicks fct_orders → View Downstream Impact | Impact perspective activates; downstream nodes rendered: rpt_revenue (Tier 1), ml_features (Tier 2), 3 further datasets; SLA at risk: rpt_revenue — deadline in 2h 14m | Impact summary panel shows tier breakdown and owning teams |
+| 6 | Right-clicks Aggregated Output Table → View Downstream Impact | Impact perspective activates; downstream nodes rendered: Downstream Reporting Dataset (Tier 1), ML Feature Dataset (Tier 2), 3 further datasets; SLA at risk: Downstream Reporting Dataset — deadline in 2h 14m | Impact summary panel shows tier breakdown and owning teams |
 | 7 | Toggles Static → Dynamic | Latest run status overlaid: all nodes SUCCEEDED; duration 12m 04s vs baseline 11m 30s — within normal range | Latest run confirmed healthy; no action needed |
 | 8 | Returns to dashboard | Lineage Explorer closed; dashboard state restored | Complete |
 
@@ -346,13 +534,33 @@ The following journeys represent the primary end-to-end flows a user takes from 
 
 **Goal:** Identify root cause of a pipeline failure and assess downstream impact — without leaving the platform.
 
+<div style="font-family:sans-serif;font-size:11px;padding:10px;background:#f9fafb;border-radius:8px;border:1px solid #e5e7eb;margin-bottom:14px;overflow-x:auto;">
+  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+    <div style="background:#fee2e2;border:1.5px solid #dc2626;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">①&nbsp;Alert Fires<br><span style="font-weight:400;">Click Deep Link</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#fee2e2;border:1.5px solid #dc2626;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">②&nbsp;Dynamic View<br><span style="font-weight:400;">Pre-loaded</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#fee2e2;border:1.5px solid #dc2626;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">③&nbsp;Review<br><span style="font-weight:400;">Details Panel</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">④&nbsp;Trace Upstream<br><span style="font-weight:400;">Root Cause</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑤&nbsp;View Downstream<br><span style="font-weight:400;">Impact</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#dbeafe;border:1.5px solid #2563eb;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑥&nbsp;Share<br><span style="font-weight:400;">Deep Link</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#dbeafe;border:1.5px solid #2563eb;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑦&nbsp;Export<br><span style="font-weight:400;">Impact CSV</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑧&nbsp;Validate<br><span style="font-weight:400;">Re-run</span></div>
+  </div>
+</div>
+
 | Step | User Action | System Response | State After Step |
 |---|---|---|---|
-| 1 | Receives alert: "customer_orders_etl \| FAILED \| P1 \| SLA: Breached" — clicks the deep link | Lineage Explorer opens — Dynamic (Runtime) View; failing run pre-selected; failing node (dbt model: stg_orders) pre-selected and highlighted; details panel open | Error summary loaded: "Null rate on order_id: 23% exceeded threshold of 5%" |
+| 1 | Receives alert: "Entity ETL Pipeline — FAILED — P1 — SLA: Breached" — clicks the deep link in the alert notification | Lineage Explorer opens — Dynamic (Runtime) View; failing run pre-selected; failing node (dbt Staging Model) pre-selected and highlighted; details panel open with error summary | Error loaded: "Null rate on primary_key_column: 23% exceeded threshold of 5%" |
 | 2 | Reviews the details panel | Records read: 1.2M · Records written: 0 · Duration: 3m 41s · Quality policy result: FAILED | Full error context visible without switching tools |
 | 3 | Clicks "View Full Logs" in the panel | dbt Cloud opens in a new tab showing the compiled SQL for the failing model | Full execution log in source platform |
-| 4 | Clicks "Trace Upstream" (context menu on failing node) | Root-Cause perspective activates; upstream chain expanded 3 levels; evidence cards rendered below the graph | Card 1 — Root Cause: s3://raw/orders arrived 4h 12m late, contained null order_ids; Card 2 — Propagation: stg_orders null rate exceeded; Card 3 — Blocked: int_orders and fct_orders skipped |
-| 5 | Clicks "View Downstream Impact" | Impact perspective activates; 3 downstream pipelines, 2 Tier-1 datasets, 1 BI connection highlighted; SLA breached: rpt_revenue — deadline passed | Impact summary panel shows owning team: Analytics Platform |
+| 4 | Clicks "Trace Upstream" (context menu on failing node) | Root-Cause perspective activates; upstream chain expanded 3 levels; evidence cards rendered below the graph | Card 1 — Root Cause: Raw Source Storage (S3) arrived 4h 12m late, contained null values in the key column; Card 2 — Propagation: Staging Model null rate exceeded; Card 3 — Blocked: Intermediate Model and Aggregated Output Table skipped |
+| 5 | Clicks "View Downstream Impact" | Impact perspective activates; 3 downstream pipelines, 2 Tier-1 datasets, 1 BI connection highlighted; SLA breached: Downstream Reporting Dataset — deadline passed | Impact summary panel shows owning team: Analytics Platform |
 | 6 | Copies shareable deep link | Deep link generated encoding: Dynamic view, failing run ID, Root-Cause perspective, failing node | Link pasted in incident channel; recipient sees an access-controlled version |
 | 7 | Exports impact summary | CSV downloaded: impacted datasets, owning teams, SLA status — scoped to authorised entities | Incident ticket updated with structured evidence |
 | 8 | After remediation: opens the same deep link; selects re-run from run selector | Re-run status overlaid: all nodes SUCCEEDED; duration back to baseline; SLA breach indicator resolved | Incident closed and validated within the platform |
@@ -363,13 +571,27 @@ The following journeys represent the primary end-to-end flows a user takes from 
 
 **Goal:** Validate that a planned change to a dbt model does not break downstream consumers before deploying.
 
+<div style="font-family:sans-serif;font-size:11px;padding:10px;background:#f9fafb;border-radius:8px;border:1px solid #e5e7eb;margin-bottom:14px;overflow-x:auto;">
+  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+    <div style="background:#dbeafe;border:1.5px solid #2563eb;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">①&nbsp;Search<br><span style="font-weight:400;">Aggregated Output Table</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#dcfce7;border:1.5px solid #16a34a;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">②&nbsp;Open Static<br><span style="font-weight:400;">Pipeline View</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f3e8ff;border:1.5px solid #7c3aed;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">③&nbsp;Set Depth<br><span style="font-weight:400;">All Downstream</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f3e8ff;border:1.5px solid #7c3aed;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">④&nbsp;Open Column<br><span style="font-weight:400;">Lineage</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑤&nbsp;Flag Owner<br><span style="font-weight:400;">Deploy Safely</span></div>
+  </div>
+</div>
+
 | Step | User Action | System Response | State After Step |
 |---|---|---|---|
-| 1 | Types "fct_orders" in global search | Autocomplete shows: dbt model · catalog.gold.fct_orders · Owner: Data Engineering | Matching entity returned |
-| 2 | Selects the result | Lineage Explorer opens — Static (Logical) View, Pipeline perspective; fct_orders centred; upstream: stg_orders → int_orders → fct_orders; downstream: 4 datasets, 2 pipelines, 1 BI connection | Full structural chain visible |
-| 3 | Sets depth to "All Downstream" | Full downstream tree rendered; Tier-1 node highlighted: rpt_customer_revenue; SLA: expected by 06:00 daily | Complete blast radius visible in Static view |
-| 4 | Opens Column Lineage on fct_orders (context menu) | Column Lineage perspective activates; columns expanded within fct_orders; order_total traced upstream: raw.orders.amount → SUM in int_orders → fct_orders.order_total; downstream: rpt_customer_revenue.revenue | Field-level dependency confirmed |
-| 5 | Notes the dependency and contacts the rpt_customer_revenue owner before deploying | — | Dependency flagged; deployment proceeds safely with owner consent |
+| 1 | Types the target model or dataset name in global search | Autocomplete shows the matching entity: model type, catalog path, and owning team | Matching entity returned |
+| 2 | Selects the result | Lineage Explorer opens — Static (Logical) View, Pipeline perspective; Aggregated Output Table centred; upstream: Staging Model → Intermediate Model → Aggregated Output Table; downstream: 4 datasets, 2 pipelines, 1 BI connection | Full structural chain visible |
+| 3 | Sets depth to "All Downstream" | Full downstream tree rendered; Tier-1 node highlighted: Downstream Reporting Dataset; SLA: expected by 06:00 daily | Complete blast radius visible in Static view |
+| 4 | Opens Column Lineage on Aggregated Output Table (context menu) | Column Lineage perspective activates; columns expanded within Aggregated Output Table; derived_output_column traced upstream: source.raw_event_column → SUM in Intermediate Model → Aggregated Output Table.derived_output_column; downstream: Downstream Reporting Dataset.aggregated_metric_column | Field-level dependency confirmed |
+| 5 | Notes the dependency and contacts the Downstream Reporting Dataset owner before deploying | — | Dependency flagged; deployment proceeds safely with owner consent |
 
 ---
 
@@ -377,12 +599,26 @@ The following journeys represent the primary end-to-end flows a user takes from 
 
 **Goal:** Audit the full producer and consumer lineage of a critical dataset for a governance review.
 
+<div style="font-family:sans-serif;font-size:11px;padding:10px;background:#f9fafb;border-radius:8px;border:1px solid #e5e7eb;margin-bottom:14px;overflow-x:auto;">
+  <div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+    <div style="background:#dbeafe;border:1.5px solid #2563eb;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">①&nbsp;Open Dataset<br><span style="font-weight:400;">in Catalog</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f3e8ff;border:1.5px solid #7c3aed;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">②&nbsp;Static Dataset<br><span style="font-weight:400;">View Opens</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f3e8ff;border:1.5px solid #7c3aed;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">③&nbsp;Click<br><span style="font-weight:400;">Dataset Node</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">④&nbsp;Switch to<br><span style="font-weight:400;">Dynamic View</span></div>
+    <span style="color:#6b7280;font-size:14px;">→</span>
+    <div style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:5px;padding:6px 8px;font-weight:700;text-align:center;">⑤&nbsp;Export PDF<br><span style="font-weight:400;">Governance Doc</span></div>
+  </div>
+</div>
+
 | Step | User Action | System Response | State After Step |
 |---|---|---|---|
-| 1 | Opens catalog.gold.fct_orders in data catalog; clicks "View Lineage" | Lineage Explorer opens — Static (Logical) View, Dataset perspective; fct_orders centred; 3 transformation edges from source datasets on left; consumers on right: rpt_revenue, ml_features, marketing_dashboard | Dataset-to-dataset view loaded; no task-level detail |
-| 2 | Clicks a transformation edge (left side) | Popover shows: Pipeline — customer_orders_etl · Owner: Data Engineering · Last run: SUCCEEDED 45m ago | Pipeline context surfaced without perspective change |
-| 3 | Clicks fct_orders node | Details panel opens: Owner: Data Engineering · Steward: Jane D. · Freshness: updated 45m ago, expected every 2h, On Time · Quality: 98.4% · 3 policies active — all passing · 1 warning: row count variance | Full governance context visible in a single panel |
-| 4 | Toggles Static → Dynamic; opens run selector; selects a run from last Tuesday | Graph updates: stg_orders FAILED · fct_orders FAILED; quality result: Null rate on order_id exceeded threshold | Historical incident confirmed within the lineage timeline |
+| 1 | Opens the Curated Output Dataset in the data catalog; clicks "View Lineage" | Lineage Explorer opens — Static (Logical) View, Dataset perspective; Curated Output Dataset centred; transformation edges from source datasets on left; consumers on right: Downstream Reporting Dataset, ML Feature Dataset, BI Dashboard | Dataset-to-dataset view loaded; no task-level detail |
+| 2 | Clicks a transformation edge (left side) | Popover shows: Pipeline — Entity ETL Pipeline · Owner: Data Engineering · Last run: SUCCEEDED 45m ago | Pipeline context surfaced without perspective change |
+| 3 | Clicks Aggregated Output Table node | Details panel opens: Owner: Data Engineering · Steward: Data Steward · Freshness: updated 45m ago, expected every 2h, On Time · Quality: 98.4% · 3 policies active — all passing · 1 warning: row count variance | Full governance context visible in a single panel |
+| 4 | Toggles Static → Dynamic; opens run selector; selects a run from last Tuesday | Graph updates: Staging Model FAILED · Aggregated Output Table FAILED; quality result: Null rate on primary_key_column exceeded threshold | Historical incident confirmed within the lineage timeline |
 | 5 | Toggles back to Static view; clicks Export | Lineage exported as PDF — dataset-to-dataset view, scoped to user's authorised domain only | Governance documentation complete |
 
 ---
